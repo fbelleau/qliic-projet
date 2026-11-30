@@ -1,0 +1,272 @@
+import React, { useMemo, useState } from 'react';
+import { Check, Copy, Download } from 'lucide-react';
+import { BlockId, GeneratedUbp, UbpModuleKey } from '../types/microblocks';
+
+interface SmalltalkViewerProps {
+  ubp: GeneratedUbp;
+  selectedBlockId: BlockId;
+  activeBlockId?: BlockId | null;
+  onDownload: () => void;
+}
+
+const KEYWORDS = new Set([
+  'module',
+  'author',
+  'version',
+  'description',
+  'depends',
+  'variables',
+  'script',
+  'spec',
+  'to',
+  'whenStarted',
+  'whenBroadcastReceived',
+  'sendBroadcast',
+  'millisOp',
+  'digitalReadOp',
+  'forever',
+  'if',
+  'else',
+  'for',
+  'repeatUntil',
+  'local',
+  'return',
+  'comment',
+  'waitMillis',
+  'true',
+  'false',
+  'and',
+  'or',
+]);
+
+function renderHighlightedLine(line: string): React.ReactNode {
+  const tokenRegex = /('(?:''|[^'])*'|\b\d+\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = tokenRegex.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(
+        <span key={`p-${keyIdx++}`} className="text-slate-400">
+          {line.slice(lastIndex, match.index)}
+        </span>
+      );
+    }
+
+    const token = match[0];
+    if (token.startsWith("'")) {
+      const isPrimitive = token.startsWith("'[") && token.endsWith("]'");
+      parts.push(
+        <span
+          key={`t-${keyIdx++}`}
+          className={isPrimitive ? 'text-sky-300 font-medium' : 'text-emerald-300'}
+        >
+          {token}
+        </span>
+      );
+    } else if (/^\d+$/.test(token)) {
+      parts.push(
+        <span key={`t-${keyIdx++}`} className="text-amber-300">
+          {token}
+        </span>
+      );
+    } else if (KEYWORDS.has(token)) {
+      parts.push(
+        <span key={`t-${keyIdx++}`} className="text-violet-300 font-semibold">
+          {token}
+        </span>
+      );
+    } else {
+      parts.push(
+        <span key={`t-${keyIdx++}`} className="text-slate-100">
+          {token}
+        </span>
+      );
+    }
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < line.length) {
+    parts.push(
+      <span key={`tail-${keyIdx++}`} className="text-slate-400">
+        {line.slice(lastIndex)}
+      </span>
+    );
+  }
+
+  return parts.length > 0 ? parts : '\u00A0';
+}
+
+export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
+  ubp,
+  selectedBlockId,
+  activeBlockId = null,
+  onDownload,
+}) => {
+  const [activeTab, setActiveTab] = useState<UbpModuleKey>('all');
+  const [copied, setCopied] = useState(false);
+
+  const displayedView = useMemo(() => {
+    if (activeTab === 'all') {
+      return {
+        startLine: 1,
+        lines: ubp.fullSource.split('\n'),
+        copyText: ubp.fullSource,
+      };
+    }
+    const section = ubp.sections[activeTab];
+    return {
+      startLine: section.startLine,
+      lines: section.content.split('\n'),
+      copyText: section.content,
+    };
+  }, [activeTab, ubp]);
+
+  const selectedRange = ubp.blockMappings[selectedBlockId];
+  const activeRange = activeBlockId ? ubp.blockMappings[activeBlockId] : null;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(displayedView.copyText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = displayedView.copyText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const tabs: Array<{ id: UbpModuleKey; label: string }> = [
+    { id: 'all', label: `Complet (${ubp.totalLines} L)` },
+    { id: 'main', label: 'main' },
+    { id: 'dht20', label: 'DHT20' },
+    { id: 'oled', label: 'OLED Graphics' },
+    { id: 'ble', label: 'BLE Transfer' },
+    { id: 'strings', label: 'Strings' },
+  ];
+
+  return (
+    <section
+      id="code-smalltalk"
+      className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col h-full"
+    >
+      {/* Header */}
+      <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+            Fichier Smalltalk ({ubp.fileName})
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Format GP / Smalltalk MicroBlocks prêt à importer · 5 modules inclus
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+          >
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Copié</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copier</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onDownload}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Télécharger .ubp</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Module filter bar */}
+      <div className="px-5 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Modules Smalltalk"
+          className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 rounded-lg"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === tab.id
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Dark Code Viewport */}
+      <div className="bg-[#0F172A] text-slate-100 overflow-x-auto flex-1 max-h-[580px] overflow-y-auto">
+        <pre className="py-4 text-[12px] leading-6 font-mono">
+          {displayedView.lines.map((line, index) => {
+            const lineNum = displayedView.startLine + index;
+            const isExecuting =
+              activeRange !== null &&
+              lineNum >= activeRange.startLine &&
+              lineNum <= activeRange.endLine;
+            const isSelected =
+              lineNum >= selectedRange.startLine && lineNum <= selectedRange.endLine;
+
+            return (
+              <div
+                key={lineNum}
+                className={`flex px-4 transition-colors duration-150 ${
+                  isExecuting
+                    ? 'bg-amber-400/20'
+                    : isSelected
+                    ? 'bg-sky-500/20'
+                    : 'hover:bg-white/[0.03]'
+                }`}
+              >
+                <span
+                  className={`select-none w-10 pr-3 text-right tabular-nums shrink-0 ${
+                    isExecuting
+                      ? 'text-amber-300 font-semibold'
+                      : isSelected
+                      ? 'text-sky-300 font-semibold'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  {lineNum}
+                </span>
+                <code className="whitespace-pre flex-1">{renderHighlightedLine(line)}</code>
+              </div>
+            );
+          })}
+        </pre>
+      </div>
+    </section>
+  );
+};

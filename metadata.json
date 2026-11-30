@@ -1,0 +1,6 @@
+{
+  "name": "MicroBlocks DHT20 OLED Studio",
+  "description": "Générateur de programme MicroBlocks (.ubp Smalltalk) et représentation visuelle en blocs pour afficher la température d'un capteur DHT20 sur un écran OLED I2C toutes les minutes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

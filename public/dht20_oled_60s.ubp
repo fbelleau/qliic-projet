@@ -1,0 +1,323 @@
+module main
+author 'MicroBlocks'
+version 1 0
+description 'Affiche la température DHT20 sur OLED I2C (60 s), graphique 1 s via broche 123, enregistre temp/hum toutes les 5 min avec timestamp et transfère en Bluetooth sur message download.'
+variables temp_x10 temp_txt hum_pct historique journal att ts_sec log_t log_h ligne
+
+script 50 50 {
+whenStarted
+dht20_init
+OLEDInit_I2C 60 128 64
+historique = ('[data:makeList]')
+journal = ('[data:makeList]')
+forever {
+  if (digitalReadOp 123) {
+    temp_x10 = (dht20_temperature_x10)
+    temp_txt = (dht20_format_dec temp_x10)
+    '[data:addLast]' temp_x10 historique
+    if ((size historique) > 40) { '[data:delete]' 1 historique }
+    OLEDClear
+    OLEDwrite (str_join3 'GRAPH ' temp_txt ' C') 0 0 false
+    OLEDDrawGraph historique 16 46
+    OLEDShowGDBuffer
+    waitMillis 1000
+  } else {
+    temp_x10 = (dht20_temperature_x10)
+    temp_txt = (dht20_format_dec temp_x10)
+    hum_pct = (dht20_humidity)
+    OLEDClear
+    OLEDwrite 'TEMP DHT20' 0 0 false
+    OLEDwrite (str_join3 'Temp: ' temp_txt ' C') 0 24 false
+    OLEDwrite (str_join3 'Hum:  ' hum_pct ' %') 0 44 false
+    OLEDShowGDBuffer
+    att = 0
+    repeatUntil (or (att >= 60) (digitalReadOp 123)) {
+      waitMillis 1000
+      att += 1
+    }
+  }
+}
+}
+
+script 520 50 {
+whenStarted
+waitMillis 1500
+forever {
+  ts_sec = ((millisOp) / 1000)
+  log_t = (dht20_format_dec (dht20_temperature_x10))
+  log_h = (dht20_humidity)
+  ligne = (ble_format_record ts_sec log_t log_h)
+  '[data:addLast]' ligne journal
+  if ((size journal) > 288) { '[data:delete]' 1 journal }
+  waitMillis 300000
+}
+}
+
+script 520 340 {
+whenBroadcastReceived 'download'
+ble_send_line 'timestamp_s,temp_c,hum_pct'
+for entree journal {
+  ble_send_line entree
+}
+ble_send_line 'END'
+}
+
+module 'DHT20' Input
+author 'MicroBlocks'
+version 1 0
+description 'Bibliothèque I2C pour capteur température et humidité DHT20 / AHT20 (adresse 0x38).'
+variables _dht20_buf _dht20_temp_raw _dht20_hum_raw
+
+  spec ' ' 'dht20_init' 'initialiser DHT20'
+  spec 'r' 'dht20_temperature_x10' 'DHT20 température (°C ×10)'
+  spec 'r' 'dht20_humidity' 'DHT20 humidité (%)'
+  spec 'r' 'dht20_format_dec' 'formater dixièmes _' 'num' 224
+  spec ' ' '_dht20_read_frame' '_dht20 lire trame I2C'
+
+to dht20_init {
+  _dht20_buf = (newByteArray 6)
+  waitMillis 100
+  local 'status' (i2cGet 56 113)
+  if ((status & 24) != 24) {
+    '[sensors:i2cWrite]' 56 ('[data:makeList]' 190 8 0)
+    waitMillis 10
+  }
+}
+
+to _dht20_read_frame {
+  comment 'Adresse I2C 0x38 = 56, commande de mesure 0xAC 0x33 0x00'
+  '[sensors:i2cWrite]' 56 ('[data:makeList]' 172 51 0)
+  waitMillis 80
+  _dht20_buf = (newByteArray 6)
+  '[sensors:i2cRead]' 56 _dht20_buf
+  comment 'Extraction 20 bits humidité (octets 2..4) et température (octets 4..6)'
+  local 'b1' (at 2 _dht20_buf)
+  local 'b2' (at 3 _dht20_buf)
+  local 'b3' (at 4 _dht20_buf)
+  local 'b4' (at 5 _dht20_buf)
+  local 'b5' (at 6 _dht20_buf)
+  _dht20_hum_raw = (((b1 << 12) | (b2 << 4)) | (b3 >> 4))
+  _dht20_temp_raw = ((((b3 & 15) << 16) | (b4 << 8)) | b5)
+}
+
+to dht20_temperature_x10 {
+  _dht20_read_frame
+  comment 'Décalage >> 4 pour rester dans les entiers signés 31 bits MicroBlocks'
+  local 't16' (_dht20_temp_raw >> 4)
+  return (((t16 * 2000) / 65536) - 500)
+}
+
+to dht20_humidity {
+  local 'h16' (_dht20_hum_raw >> 4)
+  return ((h16 * 100) / 65536)
+}
+
+to dht20_format_dec valeur_x10 {
+  local 'signe' ''
+  local 'v' valeur_x10
+  if (v < 0) {
+    signe = '-'
+    v = (0 - v)
+  }
+  local 'entier' (v / 10)
+  local 'decimale' (v % 10)
+  return ('[data:join]' signe entier '.' decimale)
+}
+
+module 'OLED Graphics' Output
+author 'MicroBlocks'
+version 1 0
+depends 'Strings'
+description 'Pilote I2C OLED monochrome SSD1306 (128×64 et 128×32) avec tampon graphique et tracé de courbe.'
+variables _oled_addr _oled_w _oled_h _oled_pages _oled_buf
+
+  spec ' ' 'OLEDInit_I2C' 'initialiser OLED I2C adr _ largeur _ hauteur _' 'num num num' 60 128 64
+  spec ' ' 'OLEDClear' 'effacer écran OLED'
+  spec ' ' 'OLEDwrite' 'OLED écrire _ à x _ y _ inversé _' 'str num num bool' 'Bonjour' 0 0 false
+  spec ' ' 'OLEDSetPixel' 'OLED pixel x _ y _ allumé _' 'num num bool' 0 0 true
+  spec ' ' 'OLEDDrawLine' 'OLED ligne x1 _ y1 _ à x2 _ y2 _' 'num num num num' 0 16 127 63
+  spec ' ' 'OLEDDrawGraph' 'OLED tracer graphique _ y _ hauteur _' 'auto num num' 'historique' 16 46
+  spec ' ' 'OLEDShowGDBuffer' 'afficher tampon OLED'
+  spec ' ' '_oled_cmd' '_oled envoyer commande _' 'num' 174
+
+to _oled_cmd cmd {
+  '[sensors:i2cWrite]' _oled_addr ('[data:makeList]' 0 cmd)
+}
+
+to OLEDInit_I2C addr width height {
+  _oled_addr = addr
+  _oled_w = width
+  _oled_h = height
+  _oled_pages = (height / 8)
+  _oled_buf = (newByteArray (width * _oled_pages))
+  _oled_cmd 174
+  _oled_cmd 213
+  _oled_cmd 128
+  _oled_cmd 168
+  _oled_cmd (height - 1)
+  _oled_cmd 211
+  _oled_cmd 0
+  _oled_cmd 64
+  _oled_cmd 141
+  _oled_cmd 20
+  _oled_cmd 32
+  _oled_cmd 0
+  _oled_cmd 161
+  _oled_cmd 200
+  _oled_cmd 218
+  if (height == 32) { _oled_cmd 2 } else { _oled_cmd 18 }
+  _oled_cmd 129
+  _oled_cmd 207
+  _oled_cmd 217
+  _oled_cmd 241
+  _oled_cmd 219
+  _oled_cmd 64
+  _oled_cmd 164
+  _oled_cmd 166
+  _oled_cmd 175
+  OLEDClear
+  OLEDShowGDBuffer
+}
+
+to OLEDClear {
+  atPut 'all' _oled_buf 0
+}
+
+to OLEDSetPixel x y on {
+  if (or (or (x < 0) (x >= _oled_w)) (or (y < 0) (y >= _oled_h))) { return }
+  local 'idx' ((((y / 8) * _oled_w) + x) + 1)
+  local 'mask' (1 << (y % 8))
+  local 'cur' (at idx _oled_buf)
+  if on { atPut idx _oled_buf (cur | mask) } else { atPut idx _oled_buf (cur & (255 - mask)) }
+}
+
+to OLEDDrawLine x0 y0 x1 y1 {
+  local 'dx' (absoluteValue (x1 - x0))
+  local 'dy' (absoluteValue (y1 - y0))
+  local 'sx' (if (x0 < x1) { 1 } else { -1 })
+  local 'sy' (if (y0 < y1) { 1 } else { -1 })
+  local 'err' (dx - dy)
+  repeatUntil false {
+    OLEDSetPixel x0 y0 true
+    if (and (x0 == x1) (y0 == y1)) { return }
+    local 'e2' (err * 2)
+    if (e2 > (0 - dy)) {
+      err = (err - dy)
+      x0 += sx
+    }
+    if (e2 < dx) {
+      err = (err + dx)
+      y0 += sy
+    }
+  }
+}
+
+to OLEDDrawGraph liste topY h {
+  local 'n' (size liste)
+  if (n < 1) { return }
+  local 'vmin' (at 1 liste)
+  local 'vmax' vmin
+  for i n {
+    local 'v' (at i liste)
+    if (v < vmin) { vmin = v }
+    if (v > vmax) { vmax = v }
+  }
+  if ((vmax - vmin) < 20) {
+    vmin = (vmin - 10)
+    vmax = (vmax + 10)
+  }
+  local 'span' (vmax - vmin)
+  local 'baseY' ((topY + h) - 1)
+  OLEDDrawLine 0 topY 0 baseY
+  OLEDDrawLine 0 baseY (_oled_w - 1) baseY
+  local 'prevX' 2
+  local 'prevY' (baseY - ((((at 1 liste) - vmin) * (h - 2)) / span))
+  if (n == 1) {
+    OLEDSetPixel prevX prevY true
+    return
+  }
+  for i (n - 1) {
+    local 'idx' (i + 1)
+    local 'cx' (2 + (((idx - 1) * (_oled_w - 5)) / (n - 1)))
+    local 'cy' (baseY - ((((at idx liste) - vmin) * (h - 2)) / span))
+    OLEDDrawLine prevX prevY cx cy
+    prevX = cx
+    prevY = cy
+  }
+}
+
+to OLEDwrite texte x y inverse {
+  comment 'Rendu texte 5x7 dans le tampon mémoire _oled_buf (page = y / 8)'
+  local 'page' (y / 8)
+  if (or (page < 0) (page >= _oled_pages)) { return }
+  local 'col' x
+  for i (size texte) {
+    local 'ch' (at i texte)
+    local 'glyph' ('[misc:shapeforChar]' ch)
+    for c 5 {
+      if (and (col >= 0) (col < _oled_w)) {
+        local 'bits' ((glyph >> ((c - 1) * 5)) & 31)
+        if inverse { bits = (bits ^ 255) }
+        atPut ((page * _oled_w) + col + 1) _oled_buf bits
+      }
+      col += 1
+    }
+    col += 1
+  }
+}
+
+to OLEDShowGDBuffer {
+  _oled_cmd 33
+  _oled_cmd 0
+  _oled_cmd (_oled_w - 1)
+  _oled_cmd 34
+  _oled_cmd 0
+  _oled_cmd (_oled_pages - 1)
+  local 'chunk' (newByteArray 17)
+  atPut 1 chunk 64
+  local 'idx' 1
+  local 'total' (size _oled_buf)
+  repeatUntil (idx > total) {
+    for k 16 {
+      if ((idx + k - 1) <= total) {
+        atPut (k + 1) chunk (at (idx + k - 1) _oled_buf)
+      }
+    }
+    '[sensors:i2cWrite]' _oled_addr chunk
+    idx += 16
+  }
+}
+
+module 'BLE Transfer' Comm
+author 'MicroBlocks'
+version 1 0
+description 'Formatage CSV horodaté et transfert Bluetooth (BLE UART / broadcast) une ligne à la fois sur message download.'
+
+  spec 'r' 'ble_format_record' 'BLE formater ligne ts _ temp _ hum _' 'num str num' 300 '22.4' 48
+  spec ' ' 'ble_send_line' 'BLE envoyer ligne _' 'str' '300,22.4,48'
+
+to ble_format_record ts tempTxt humVal {
+  return ('[data:join]' ts ',' tempTxt ',' humVal)
+}
+
+to ble_send_line texte {
+  comment 'Transmet une ligne sur le canal BLE Nordic UART via sendBroadcast avec pause 50 ms'
+  sendBroadcast texte
+  waitMillis 50
+}
+
+module 'Strings' Data
+author 'MicroBlocks'
+version 1 0
+description 'Utilitaires de concaténation de chaînes pour affichage OLED.'
+
+  spec 'r' 'str_join2' 'joindre _ et _' 'str str' 'Temp: ' '22.4'
+  spec 'r' 'str_join3' 'joindre _ _ _' 'str str str' 'Temp: ' '22.4' ' C'
+
+to str_join2 a b {
+  return ('[data:join]' a b)
+}
+
+to str_join3 a b c {
+  return ('[data:join]' a b c)
+}
