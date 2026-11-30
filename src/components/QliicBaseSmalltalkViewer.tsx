@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 import { GeneratedQliicUbp, QliicBlockId, QliicModuleKey } from '../types/qliicBase';
 
 interface QliicBaseSmalltalkViewerProps {
@@ -103,6 +104,7 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
   activeBlockId = null,
   onDownload,
 }) => {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<QliicModuleKey>('all');
   const [copied, setCopied] = useState(false);
 
@@ -145,7 +147,7 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
   };
 
   const tabs: Array<{ id: QliicModuleKey; label: string }> = [
-    { id: 'all', label: `Complet (${ubp.totalLines} L)` },
+    { id: 'all', label: `${t('Complet', 'Full')} (${ubp.totalLines} L)` },
     { id: 'main', label: 'main' },
     { id: 'oled', label: 'OLED Graphics' },
     { id: 'ble', label: 'BLE Identity' },
@@ -160,11 +162,13 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Fichier Smalltalk ({ubp.fileName})
+            {t('Fichier Smalltalk', 'Smalltalk File')} ({ubp.fileName})
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Format GP / Smalltalk MicroBlocks prêt à importer · 3 modules inclus (main, OLED
-            Graphics, BLE Identity)
+            {t(
+              'Format GP / Smalltalk MicroBlocks prêt à importer · 3 modules inclus (main, OLED Graphics, BLE Identity)',
+              'Import-ready MicroBlocks GP / Smalltalk format · 3 modules included (main, OLED Graphics, BLE Identity)'
+            )}
           </p>
         </div>
 
@@ -177,12 +181,12 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
             {copied ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Copié</span>
+                <span>{t('Copié', 'Copied')}</span>
               </>
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5" />
-                <span>Copier</span>
+                <span>{t('Copier', 'Copy')}</span>
               </>
             )}
           </button>
@@ -193,7 +197,7 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Télécharger .ubp</span>
+            <span>{t('Télécharger .ubp', 'Download .ubp')}</span>
           </button>
         </div>
       </div>
@@ -202,7 +206,7 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
       <div className="px-5 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"
-          aria-label="Modules Smalltalk qliic-base"
+          aria-label={t('Modules Smalltalk qliic-base', 'qliic-base Smalltalk modules')}
           className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 rounded-lg"
         >
           {tabs.map((tab) => (

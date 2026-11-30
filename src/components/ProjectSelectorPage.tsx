@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
-import { PROJECTS, ProjectMeta } from '../data/projects';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getProjectText, PROJECTS, ProjectMeta } from '../data/projects';
+import { LanguageToggle } from './LanguageToggle';
 
 interface ProjectSelectorPageProps {
   onSelectProject: (projectId: string) => void;
@@ -11,6 +13,7 @@ type FilterMode = 'all' | 'ready' | 'planned';
 export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
   onSelectProject,
 }) => {
+  const { lang, t } = useLanguage();
   const [filter, setFilter] = useState<FilterMode>('all');
   const [query, setQuery] = useState<string>('');
 
@@ -26,19 +29,20 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
       if (filter === 'ready' && project.status !== 'ready') return false;
       if (filter === 'planned' && project.status !== 'planned') return false;
       if (!q) return true;
+      const text = getProjectText(project, lang);
       return (
         project.name.toLowerCase().includes(q) ||
-        project.title.toLowerCase().includes(q) ||
-        project.hardware.toLowerCase().includes(q)
+        text.title.toLowerCase().includes(q) ||
+        text.hardware.toLowerCase().includes(q)
       );
     });
-  }, [filter, query]);
+  }, [filter, lang, query]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <span
             className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
             style={{ fontFamily: 'var(--font-display)' }}
@@ -47,7 +51,7 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
           </span>
 
           <nav
-            aria-label="Navigation principale"
+            aria-label={t('Navigation principale', 'Primary navigation')}
             className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
           >
             <button
@@ -55,14 +59,14 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
               onClick={() => setFilter('all')}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Tous les projets
+              {t('Tous les projets', 'All projects')}
             </button>
             <button
               type="button"
               onClick={() => setFilter('ready')}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Disponibles
+              {t('Disponibles', 'Available')}
             </button>
             <button
               type="button"
@@ -87,13 +91,14 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
             </button>
           </nav>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <LanguageToggle />
             <button
               type="button"
               onClick={() => onSelectProject('qliic-base')}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Ouvrir qliic-base</span>
+              <span>{t('Ouvrir qliic-base', 'Open qliic-base')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -104,25 +109,33 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
         {/* Page Heading */}
         <section className="space-y-3 max-w-3xl">
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-mono tabular-nums">
-            <span>Collection MicroBlocks</span>
-            <span aria-hidden="true">·</span>
-            <span>{PROJECTS.length} projets</span>
+            <span>{t('Collection MicroBlocks', 'MicroBlocks Collection')}</span>
             <span aria-hidden="true">·</span>
             <span>
-              {readyCount} {readyCount > 1 ? 'générés' : 'généré'}
+              {PROJECTS.length} {t('projets', 'projects')}
             </span>
             <span aria-hidden="true">·</span>
-            <span>{plannedCount} en attente</span>
+            <span>
+              {readyCount} {t(readyCount > 1 ? 'générés' : 'généré', 'ready')}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {plannedCount} {t('en attente', 'planned')}
+            </span>
           </div>
           <h1
             className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900"
             style={{ textWrap: 'balance' }}
           >
-            Sélection du projet MicroBlocks
+            {t('Sélection du projet MicroBlocks', 'Select a MicroBlocks Project')}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Choisissez un projet pour ouvrir sa représentation visuelle en blocs MicroBlocks, son fichier Smalltalk{' '}
-            <span className="font-mono text-slate-800">.ubp</span> et son simulateur matériel.
+            {t(
+              'Choisissez un projet pour ouvrir sa représentation visuelle en blocs MicroBlocks, son fichier Smalltalk ',
+              'Choose a project to open its visual MicroBlocks puzzle blocks, its Smalltalk '
+            )}
+            <span className="font-mono text-slate-800">.ubp</span>
+            {t(' et son simulateur matériel.', ' source file, and its interactive hardware simulator.')}
           </p>
         </section>
 
@@ -130,14 +143,14 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
         <section className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
           <div
             role="tablist"
-            aria-label="Filtrer les projets"
+            aria-label={t('Filtrer les projets', 'Filter projects')}
             className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg"
           >
             {(
               [
-                { id: 'all', label: `Tous (${PROJECTS.length})` },
-                { id: 'ready', label: `Disponibles (${readyCount})` },
-                { id: 'planned', label: `À venir (${plannedCount})` },
+                { id: 'all', label: `${t('Tous', 'All')} (${PROJECTS.length})` },
+                { id: 'ready', label: `${t('Disponibles', 'Available')} (${readyCount})` },
+                { id: 'planned', label: `${t('À venir', 'Planned')} (${plannedCount})` },
               ] as const
             ).map((tab) => (
               <button
@@ -163,14 +176,17 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
               aria-hidden="true"
             />
             <label htmlFor="project-search" className="sr-only">
-              Rechercher un projet
+              {t('Rechercher un projet', 'Search a project')}
             </label>
             <input
               id="project-search"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher (ex. dht-oled, noel, proj-4)…"
+              placeholder={t(
+                'Rechercher (ex. dht-oled, noel, proj-4)…',
+                'Search (e.g. dht-oled, noel, proj-4)…'
+              )}
               className="w-full pl-9 pr-3 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
@@ -179,19 +195,25 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
         {/* 12-Project Grid */}
         {filteredProjects.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
-            <p className="text-sm font-semibold text-slate-900">Aucun projet trouvé</p>
+            <p className="text-sm font-semibold text-slate-900">
+              {t('Aucun projet trouvé', 'No projects found')}
+            </p>
             <p className="text-xs text-slate-500">
-              Modifiez votre recherche ou réinitialisez le filtre pour afficher les 12 projets.
+              {t(
+                'Modifiez votre recherche ou réinitialisez le filtre pour afficher les 12 projets.',
+                'Adjust your search or reset the filter to display all 12 projects.'
+              )}
             </p>
           </div>
         ) : (
           <section
-            aria-label="Liste des 12 projets"
+            aria-label={t('Liste des 12 projets', 'List of 12 projects')}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
           >
             {filteredProjects.map((project: ProjectMeta) => {
               const isReady = project.status === 'ready';
               const numLabel = String(project.index).padStart(2, '0');
+              const text = getProjectText(project, lang);
 
               return (
                 <button
@@ -209,7 +231,7 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
                       <div className="aspect-video w-full bg-slate-100 border-b border-slate-200 overflow-hidden">
                         <img
                           src={project.wiringImage}
-                          alt={project.wiringAlt ?? `Montage ESP32 ${project.name}`}
+                          alt={text.wiringAlt}
                           className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                           loading="lazy"
                         />
@@ -224,7 +246,7 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
                             isReady ? 'font-semibold text-blue-700' : 'text-slate-500'
                           }
                         >
-                          {isReady ? 'Disponible' : 'À venir'}
+                          {isReady ? t('Disponible', 'Available') : t('À venir', 'Planned')}
                         </span>
                       </div>
 
@@ -232,12 +254,10 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
                         {project.name}
                       </h2>
 
-                      <p className="text-xs font-semibold text-slate-700 mt-1">
-                        {project.title}
-                      </p>
+                      <p className="text-xs font-semibold text-slate-700 mt-1">{text.title}</p>
 
                       <p className="text-xs text-slate-600 mt-2.5 leading-relaxed">
-                        {project.summary}
+                        {text.summary}
                       </p>
                     </div>
                   </div>
@@ -253,7 +273,7 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
                           : 'text-slate-500 group-hover:text-slate-900'
                       }`}
                     >
-                      <span>{isReady ? 'Ouvrir' : 'Voir'}</span>
+                      <span>{isReady ? t('Ouvrir', 'Open') : t('Voir', 'View')}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -266,9 +286,17 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
 
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-[1380px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <span>MicroBlocks Studio · Catalogue de 12 projets Smalltalk (.ubp)</span>
+          <span>
+            {t(
+              'MicroBlocks Studio · Catalogue de 12 projets Smalltalk (.ubp)',
+              'MicroBlocks Studio · Catalog of 12 Smalltalk (.ubp) projects'
+            )}
+          </span>
           <span className="font-mono tabular-nums">
-            dht-oled · noel · qliic-base · proj-4 à proj-12
+            {t(
+              'dht-oled · noel · qliic-base · proj-4 à proj-12',
+              'dht-oled · noel · qliic-base · proj-4 to proj-12'
+            )}
           </span>
         </div>
       </footer>

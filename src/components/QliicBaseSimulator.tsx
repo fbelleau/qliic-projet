@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { FastForward, Lightbulb, Lock, RotateCcw, Unlock } from 'lucide-react';
 import { QliicBaseConfig } from '../types/qliicBase';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface QliicBaseSimulatorProps {
   config: QliicBaseConfig;
@@ -99,6 +100,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
   onSkipBoot,
   onRestartBoot,
 }) => {
+  const { t } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const btnDigit = isButtonPressed ? 1 : 0;
   const voltage = ((potValue / 1024) * 3.3).toFixed(2);
@@ -150,7 +152,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
     ctx.shadowBlur = 0;
   }, [btnDigit, isBooting, line1Text, line2Text]);
 
-  const blinkFreqHz = potValue > 0 ? (1000 / (potValue * 2)).toFixed(2) : 'Fixe';
+  const blinkFreqHz = potValue > 0 ? (1000 / (potValue * 2)).toFixed(2) : t('Fixe', 'Steady');
 
   return (
     <section
@@ -161,7 +163,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Simulateur qliic-base
+            {t('Simulateur qliic-base', 'qliic-base Simulator')}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             OLED ({config.oledAddress}) · B{config.buttonPin} (pull-up) · P{config.potPin} (0–1024)
@@ -173,10 +175,18 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
           type="button"
           onClick={onRestartBoot}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-          title="Revoir l'écran de démarrage 30 s"
+          title={t(
+            `Revoir l'écran de démarrage ${config.startupWaitSeconds} s`,
+            `Replay the ${config.startupWaitSeconds} s startup splash`
+          )}
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>Redémarrer ({config.startupWaitSeconds} s)</span>
+          <span>
+            {t(
+              `Redémarrer (${config.startupWaitSeconds} s)`,
+              `Restart (${config.startupWaitSeconds} s)`
+            )}
+          </span>
         </button>
       </div>
 
@@ -185,10 +195,18 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
         <div className="rounded-xl border border-slate-200 bg-slate-950 text-slate-100 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-white">
-              Écran OLED I2C 128×64 ({config.oledAddress})
+              {t(
+                `Écran OLED I2C 128×64 (${config.oledAddress})`,
+                `I2C OLED Display 128×64 (${config.oledAddress})`
+              )}
             </span>
             <span className="font-mono tabular-nums text-sky-300">
-              {isBooting ? `Démarrage · ${(bootRemainingMs / 1000).toFixed(1)} s` : 'Lecture continue'}
+              {isBooting
+                ? t(
+                    `Démarrage · ${(bootRemainingMs / 1000).toFixed(1)} s`,
+                    `Startup · ${(bootRemainingMs / 1000).toFixed(1)} s`
+                  )
+                : t('Lecture continue', 'Continuous readout')}
             </span>
           </div>
 
@@ -199,7 +217,10 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
                 width={256}
                 height={128}
                 className="w-[256px] sm:w-[296px] h-auto rounded-xs block"
-                aria-label={`Écran OLED affichant ${line1Text} sur la ligne 1 et ${line2Text} sur la ligne 2`}
+                aria-label={t(
+                  `Écran OLED affichant ${line1Text} sur la ligne 1 et ${line2Text} sur la ligne 2`,
+                  `OLED display showing ${line1Text} on line 1 and ${line2Text} on line 2`
+                )}
               />
             </div>
           </div>
@@ -207,14 +228,24 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
           {isBooting ? (
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-300 tabular-nums">
-                <span>Attente démarrage ({config.startupWaitSeconds} s)</span>
+                <span>
+                  {t(
+                    `Attente démarrage (${config.startupWaitSeconds} s)`,
+                    `Startup wait (${config.startupWaitSeconds} s)`
+                  )}
+                </span>
                 <button
                   type="button"
                   onClick={onSkipBoot}
                   className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 font-sans font-semibold"
                 >
                   <FastForward className="w-3.5 h-3.5" />
-                  <span>Passer les {config.startupWaitSeconds} s</span>
+                  <span>
+                    {t(
+                      `Passer les ${config.startupWaitSeconds} s`,
+                      `Skip ${config.startupWaitSeconds} s`
+                    )}
+                  </span>
                 </button>
               </div>
               <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
@@ -227,13 +258,13 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
           ) : (
             <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
               <div className="rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 flex items-center justify-between">
-                <span className="text-slate-400">Ligne 1</span>
+                <span className="text-slate-400">{t('Ligne 1', 'Line 1')}</span>
                 <span className={btnDigit === 1 ? 'text-amber-300 font-bold' : 'text-sky-300 font-bold'}>
                   {line1Text}
                 </span>
               </div>
               <div className="rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 flex items-center justify-between">
-                <span className="text-slate-400">Ligne 2</span>
+                <span className="text-slate-400">{t('Ligne 2', 'Line 2')}</span>
                 <span className="text-sky-300 font-bold">{line2Text}</span>
               </div>
             </div>
@@ -257,12 +288,18 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
               <div className="text-xs font-bold text-white">LED (GPIO {config.ledPin})</div>
               <div className="text-xs text-slate-400 mt-0.5">
                 {isBooting
-                  ? 'Éteinte pendant l’écran de démarrage'
+                  ? t('Éteinte pendant l’écran de démarrage', 'Off during startup splash')
                   : !isButtonPressed
-                  ? `Éteinte (pressez B${config.buttonPin} pour activer)`
+                  ? t(
+                      `Éteinte (pressez B${config.buttonPin} pour activer)`,
+                      `Off (press B${config.buttonPin} to enable)`
+                    )
                   : potValue === 0
-                  ? 'Allumée en continu (0 ms)'
-                  : `Clignotement : ${potValue} ms ON / ${potValue} ms OFF`}
+                  ? t('Allumée en continu (0 ms)', 'Solid ON (0 ms)')
+                  : t(
+                      `Clignotement : ${potValue} ms ON / ${potValue} ms OFF`,
+                      `Blinking: ${potValue} ms ON / ${potValue} ms OFF`
+                    )}
               </div>
             </div>
           </div>
@@ -275,8 +312,8 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
               {!isBooting && isButtonPressed
                 ? potValue > 0
                   ? `${blinkFreqHz} Hz`
-                  : 'Fixe'
-                : 'Inactif'}
+                  : t('Fixe', 'Steady')
+                : t('Inactif', 'Idle')}
             </div>
           </div>
         </div>
@@ -285,7 +322,10 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-900">
-              Potentiomètre (Pin {config.potPin}) → P{config.potPin}: {potValue}
+              {t(
+                `Potentiomètre (Pin ${config.potPin}) → P${config.potPin}: ${potValue}`,
+                `Potentiometer (Pin ${config.potPin}) → P${config.potPin}: ${potValue}`
+              )}
             </span>
             <span className="text-xs font-mono tabular-nums text-slate-600">
               {potValue} ms · {voltage} V
@@ -297,7 +337,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
               viewBox="0 0 72 72"
               className="w-14 h-14 shrink-0"
               role="img"
-              aria-label={`Potentiomètre à ${potValue}`}
+              aria-label={t(`Potentiomètre à ${potValue}`, `Potentiometer at ${potValue}`)}
             >
               <circle cx="36" cy="36" r="30" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
               <circle cx="36" cy="36" r="21" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
@@ -317,7 +357,10 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
 
             <div className="flex-1 space-y-2">
               <label htmlFor="qliic-pot-slider" className="sr-only">
-                Valeur du potentiomètre broche {config.potPin} (0 à 1024 ms)
+                {t(
+                  `Valeur du potentiomètre broche ${config.potPin} (0 à 1024 ms)`,
+                  `Potentiometer value on pin ${config.potPin} (0 to 1024 ms)`
+                )}
               </label>
               <input
                 id="qliic-pot-slider"
@@ -353,10 +396,13 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
         <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-xs font-bold text-slate-900">
-              Bouton Pin {config.buttonPin} (pull-up interne)
+              {t(
+                `Bouton Pin ${config.buttonPin} (pull-up interne)`,
+                `Button Pin ${config.buttonPin} (internal pull-up)`
+              )}
             </div>
             <div className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
-              Broche : {isButtonPressed ? 'LOW (GND)' : 'HIGH (3.3V)'} →{' '}
+              {t('Broche :', 'Pin:')} {isButtonPressed ? 'LOW (GND)' : 'HIGH (3.3V)'} →{' '}
               <span className={isButtonPressed ? 'text-emerald-700 font-bold' : 'text-slate-700'}>
                 B{config.buttonPin}: {btnDigit}
               </span>
@@ -376,7 +422,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
                   : 'bg-blue-700 text-white hover:bg-blue-800'
               }`}
             >
-              Maintenir B{config.buttonPin}
+              {t(`Maintenir B${config.buttonPin}`, `Hold B${config.buttonPin}`)}
             </button>
 
             <button
@@ -389,7 +435,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
               }`}
             >
               {isButtonLatched ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-              <span>{isButtonLatched ? 'Pressé' : 'Verrouiller'}</span>
+              <span>{isButtonLatched ? t('Pressé', 'Latched') : t('Verrouiller', 'Latch')}</span>
             </button>
           </div>
         </div>

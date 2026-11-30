@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Pencil, RotateCcw } from 'lucide-react';
+import { Language, useLanguage } from '../contexts/LanguageContext';
 
 export interface MontageStep {
   stepNumber: 1 | 2 | 3 | 4;
@@ -13,7 +14,31 @@ interface MontageStepsSectionProps {
   initialSteps?: [MontageStep, MontageStep, MontageStep, MontageStep];
 }
 
-function createDefaultSteps(): [MontageStep, MontageStep, MontageStep, MontageStep] {
+function createDefaultSteps(lang: Language): [MontageStep, MontageStep, MontageStep, MontageStep] {
+  if (lang === 'en') {
+    return [
+      {
+        stepNumber: 1,
+        title: 'Step 1 — To be defined',
+        description: 'Assembly instructions and wiring details to be defined for this step.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Step 2 — To be defined',
+        description: 'Assembly instructions and wiring details to be defined for this step.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Step 3 — To be defined',
+        description: 'Assembly instructions and wiring details to be defined for this step.',
+      },
+      {
+        stepNumber: 4,
+        title: 'Step 4 — To be defined',
+        description: 'Assembly instructions and wiring details to be defined for this step.',
+      },
+    ];
+  }
   return [
     {
       stepNumber: 1,
@@ -42,13 +67,12 @@ function storageKeyFor(projectId: string): string {
   return `microblocks_montage_steps_${projectId}`;
 }
 
-function loadSteps(
-  projectId: string,
-  fallback: [MontageStep, MontageStep, MontageStep, MontageStep]
-): [MontageStep, MontageStep, MontageStep, MontageStep] {
+function loadSavedSteps(
+  projectId: string
+): [MontageStep, MontageStep, MontageStep, MontageStep] | null {
   try {
     const raw = window.localStorage.getItem(storageKeyFor(projectId));
-    if (!raw) return fallback;
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length === 4) {
       return parsed as [MontageStep, MontageStep, MontageStep, MontageStep];
@@ -56,7 +80,7 @@ function loadSteps(
   } catch {
     // Ignore storage read errors
   }
-  return fallback;
+  return null;
 }
 
 export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
@@ -64,19 +88,21 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
   projectName,
   initialSteps,
 }) => {
-  const defaultSteps = initialSteps ?? createDefaultSteps();
-  const [steps, setSteps] = useState<[MontageStep, MontageStep, MontageStep, MontageStep]>(() =>
-    loadSteps(projectId, defaultSteps)
-  );
+  const { lang, t } = useLanguage();
+  const [customSteps, setCustomSteps] = useState<
+    [MontageStep, MontageStep, MontageStep, MontageStep] | null
+  >(() => loadSavedSteps(projectId));
   const [isEditing, setIsEditing] = useState<boolean>(false);
 
   useEffect(() => {
-    setSteps(loadSteps(projectId, initialSteps ?? createDefaultSteps()));
+    setCustomSteps(loadSavedSteps(projectId));
     setIsEditing(false);
-  }, [initialSteps, projectId]);
+  }, [projectId]);
+
+  const steps = customSteps ?? initialSteps ?? createDefaultSteps(lang);
 
   const persistSteps = (next: [MontageStep, MontageStep, MontageStep, MontageStep]) => {
-    setSteps(next);
+    setCustomSteps(next);
     try {
       window.localStorage.setItem(storageKeyFor(projectId), JSON.stringify(next));
     } catch {
@@ -96,8 +122,7 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
   };
 
   const handleReset = () => {
-    const fresh = initialSteps ?? createDefaultSteps();
-    setSteps(fresh);
+    setCustomSteps(null);
     try {
       window.localStorage.removeItem(storageKeyFor(projectId));
     } catch {
@@ -113,10 +138,13 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Montage — 4 étapes ({projectName})
+            {t('Montage — 4 étapes', 'Assembly — 4 Steps')} ({projectName})
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Guide d’assemblage progressif en 4 étapes à définir pour ce projet.
+            {t(
+              'Guide d’assemblage progressif en 4 étapes à définir pour ce projet.',
+              'Step-by-step 4-stage assembly guide to be defined for this project.'
+            )}
           </p>
         </div>
 
@@ -128,7 +156,7 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Réinitialiser</span>
+              <span>{t('Réinitialiser', 'Reset')}</span>
             </button>
           )}
           <button
@@ -143,12 +171,12 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
             {isEditing ? (
               <>
                 <Check className="w-3.5 h-3.5" />
-                <span>Terminer</span>
+                <span>{t('Terminer', 'Done')}</span>
               </>
             ) : (
               <>
                 <Pencil className="w-3.5 h-3.5" />
-                <span>Modifier les étapes</span>
+                <span>{t('Modifier les étapes', 'Edit steps')}</span>
               </>
             )}
           </button>
@@ -165,14 +193,20 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs font-mono tabular-nums text-slate-500">
-                  <span className="font-semibold text-blue-700">Étape {numLabel} / 04</span>
-                  <span>À définir</span>
+                  <span className="font-semibold text-blue-700">
+                    {t('Étape', 'Step')} {numLabel} / 04
+                  </span>
+                  <span>
+                    {customSteps ? t('Personnalisée', 'Custom') : t('À définir', 'To be defined')}
+                  </span>
                 </div>
 
                 {isEditing ? (
                   <div className="space-y-2">
                     <label className="block">
-                      <span className="sr-only">Titre étape {step.stepNumber}</span>
+                      <span className="sr-only">
+                        {t('Titre étape', 'Step title')} {step.stepNumber}
+                      </span>
                       <input
                         type="text"
                         value={step.title}
@@ -181,7 +215,9 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
                       />
                     </label>
                     <label className="block">
-                      <span className="sr-only">Description étape {step.stepNumber}</span>
+                      <span className="sr-only">
+                        {t('Description étape', 'Step description')} {step.stepNumber}
+                      </span>
                       <textarea
                         rows={3}
                         value={step.description}

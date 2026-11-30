@@ -16,6 +16,8 @@ import { BluetoothLoggerPanel } from './BluetoothLoggerPanel';
 import { SmalltalkViewer } from './SmalltalkViewer';
 import { LibrariesSection } from './LibrariesSection';
 import { MontageStepsSection } from './MontageStepsSection';
+import { LanguageToggle } from './LanguageToggle';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface DhtOledWorkspaceProps {
   onBackToProjects: () => void;
@@ -69,6 +71,7 @@ function createInitialRecords(): LogRecord[] {
 export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
   onBackToProjects,
 }) => {
+  const { lang, isEn, t } = useLanguage();
   const [config, setConfig] = useState<ProgramConfig>(DEFAULT_CONFIG);
   const [selectedBlockId, setSelectedBlockId] = useState<BlockId>('check_button');
 
@@ -94,11 +97,13 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
 
   const [bleLines, setBleLines] = useState<
     Array<{ id: number; direction: 'tx' | 'rx' | 'info'; text: string }>
-  >([
+  >(() => [
     {
       id: 1,
       direction: 'info',
-      text: 'Service BLE UART actif. Envoyez « download » pour recevoir la liste journal ligne par ligne.',
+      text: isEn
+        ? 'BLE UART service active. Send "download" to receive the log list line by line.'
+        : 'Service BLE UART actif. Envoyez « download » pour recevoir la liste journal ligne par ligne.',
     },
   ]);
   const [isTransferring, setIsTransferring] = useState<boolean>(false);
@@ -144,7 +149,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
     };
   }, []);
 
-  const ubp = useMemo(() => generateUbpProgram(config), [config]);
+  const ubp = useMemo(() => generateUbpProgram(config, lang), [config, lang]);
 
   const appendBleLine = useCallback((direction: 'tx' | 'rx' | 'info', text: string) => {
     const id = bleLineIdRef.current++;
@@ -329,7 +334,9 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
     if (message.toLowerCase() !== 'download') {
       appendBleLine(
         'info',
-        `Message ignoré (« ${message} »). Envoyez « download » pour télécharger le journal.`
+        isEn
+          ? `Message ignored ("${message}"). Send "download" to fetch the log.`
+          : `Message ignoré (« ${message} »). Envoyez « download » pour télécharger le journal.`
       );
       return;
     }
@@ -375,7 +382,9 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
       appendBleLine('rx', 'END');
       appendBleLine(
         'info',
-        `Transfert Bluetooth terminé (${payloadLines.length} ligne${payloadLines.length > 1 ? 's' : ''} envoyée${payloadLines.length > 1 ? 's' : ''}).`
+        isEn
+          ? `Bluetooth transfer complete (${payloadLines.length} line${payloadLines.length > 1 ? 's' : ''} sent).`
+          : `Transfert Bluetooth terminé (${payloadLines.length} ligne${payloadLines.length > 1 ? 's' : ''} envoyée${payloadLines.length > 1 ? 's' : ''}).`
       );
       setIsTransferring(false);
       setTransferProgress(null);
@@ -466,7 +475,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <button
             type="button"
             onClick={onBackToProjects}
@@ -477,7 +486,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
           </button>
 
           <nav
-            aria-label="Navigation principale"
+            aria-label={t('Navigation principale', 'Primary navigation')}
             className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
           >
             <button
@@ -485,42 +494,43 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
               onClick={onBackToProjects}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Projets (12)
+              {t('Projets (12)', 'Projects (12)')}
             </button>
             <a
               href="#blocs-visuels"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Blocs visuels
+              {t('Blocs visuels', 'Visual Blocks')}
             </a>
             <a
               href="#simulateur-oled"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Simulateur
+              {t('Simulateur', 'Simulator')}
             </a>
             <a
               href="#journal-bluetooth"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Journal &amp; BLE
+              {t('Journal & BLE', 'Logger & BLE')}
             </a>
             <a
               href="#code-smalltalk"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Code .ubp
+              {t('Code .ubp', '.ubp Code')}
             </a>
           </nav>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <LanguageToggle />
             <button
               type="button"
               onClick={handleDownloadUbp}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Télécharger .ubp</span>
+              <span>{t('Télécharger .ubp', 'Download .ubp')}</span>
             </button>
           </div>
         </div>
@@ -536,7 +546,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
                 onClick={onBackToProjects}
                 className="font-semibold text-blue-700 hover:underline underline-offset-4"
               >
-                Projets
+                {t('Projets', 'Projects')}
               </button>
               <span aria-hidden="true">/</span>
               <span className="font-mono font-semibold text-slate-900">dht-oled</span>
@@ -546,23 +556,35 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
               <span>OLED SSD1306 {config.oledAddress}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">
-                Graphique Pin {config.buttonPin} (1 s)
+                {t(`Graphique Pin ${config.buttonPin} (1 s)`, `Graph Pin ${config.buttonPin} (1 s)`)}
               </span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">
-                Journal {config.logIntervalMinutes} min + BLE « download »
+                {t(
+                  `Journal ${config.logIntervalMinutes} min + BLE « download »`,
+                  `Log ${config.logIntervalMinutes} min + BLE "download"`
+                )}
               </span>
             </div>
             <h1
               className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900"
               style={{ textWrap: 'balance' }}
             >
-              dht-oled : DHT20 sur OLED I2C, graphique Pin {config.buttonPin}, journal {config.logIntervalMinutes} min et export Bluetooth
+              {t(
+                `dht-oled : DHT20 sur OLED I2C, graphique Pin ${config.buttonPin}, journal ${config.logIntervalMinutes} min et export Bluetooth`,
+                `dht-oled: DHT20 on I2C OLED, Pin ${config.buttonPin} Graph, ${config.logIntervalMinutes}-Min Logger & Bluetooth Export`
+              )}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
-              Affiche la température toutes les {config.intervalSeconds} s (ou sa courbe chaque seconde sur appui Pin{' '}
-              <span className="font-mono text-slate-800">{config.buttonPin}</span>), enregistre température et humidité avec timestamp toutes les{' '}
-              {config.logIntervalMinutes} minutes, et transfère le journal en Bluetooth une ligne à la fois sur réception de{' '}
+              {t(
+                `Affiche la température toutes les ${config.intervalSeconds} s (ou sa courbe chaque seconde sur appui Pin `,
+                `Displays temperature every ${config.intervalSeconds} s (or its live 1-second variation graph while holding Pin `
+              )}
+              <span className="font-mono text-slate-800">{config.buttonPin}</span>
+              {t(
+                `), enregistre température et humidité avec timestamp toutes les ${config.logIntervalMinutes} minutes, et transfère le journal en Bluetooth une ligne à la fois sur réception de `,
+                `), logs timestamped temperature and humidity every ${config.logIntervalMinutes} minutes, and transfers the log over Bluetooth one line at a time upon receiving `
+              )}
               <span className="font-mono text-slate-800">download</span>.
             </p>
           </div>
@@ -571,7 +593,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
           <div className="bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
-                Affichage OLED
+                {t('Affichage OLED', 'OLED Refresh')}
               </span>
               <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
                 {[
@@ -596,7 +618,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
 
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
-                Journal CSV
+                {t('Journal CSV', 'CSV Log')}
               </span>
               <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
                 {[5, 10, 15].map((mins) => (
@@ -619,7 +641,9 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
             </div>
 
             <label className="inline-flex items-center gap-2 text-xs whitespace-nowrap">
-              <span className="font-semibold text-slate-700">Broche bouton</span>
+              <span className="font-semibold text-slate-700">
+                {t('Broche bouton', 'Button Pin')}
+              </span>
               <input
                 type="number"
                 min={0}
@@ -637,7 +661,9 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
             </label>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">Unité</span>
+              <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                {t('Unité', 'Unit')}
+              </span>
               <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
                 {(['C', 'F'] as const).map((u) => (
                   <button
@@ -657,7 +683,9 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">Écran</span>
+              <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                {t('Écran', 'Screen')}
+              </span>
               <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
                 {(['128x64', '128x32'] as const).map((res) => (
                   <button
@@ -678,7 +706,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
 
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
-                Adr. OLED
+                {t('Adr. OLED', 'OLED Addr.')}
               </span>
               <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
                 {(['0x3C', '0x3D'] as const).map((addr) => (
@@ -707,7 +735,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
                 }
                 className="rounded border-slate-300 text-blue-700 focus:ring-blue-600"
               />
-              <span>Humidité sur OLED</span>
+              <span>{t('Humidité sur OLED', 'Humidity on OLED')}</span>
             </label>
           </div>
         </section>
@@ -795,14 +823,17 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-[1380px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <span>
-            Projet dht-oled · DHT20 + OLED I2C + Pin {config.buttonPin} + Journal {config.logIntervalMinutes} min BLE (.ubp)
+            {t(
+              `Projet dht-oled · DHT20 + OLED I2C + Pin ${config.buttonPin} + Journal ${config.logIntervalMinutes} min BLE (.ubp)`,
+              `Project dht-oled · DHT20 + I2C OLED + Pin ${config.buttonPin} + ${config.logIntervalMinutes}-min BLE Log (.ubp)`
+            )}
           </span>
           <button
             type="button"
             onClick={handleDownloadUbp}
             className="font-semibold text-slate-700 hover:text-slate-900 underline-offset-4 hover:underline"
           >
-            Télécharger {ubp.fileName}
+            {t('Télécharger', 'Download')} {ubp.fileName}
           </button>
         </div>
       </footer>

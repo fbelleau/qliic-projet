@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { QliicBaseConfig, QliicBlockId, QliicBlockLineMapping } from '../types/qliicBase';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface QliicBaseBlocksCanvasProps {
   config: QliicBaseConfig;
@@ -159,6 +160,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
   blockMappings,
   onSelectBlock,
 }) => {
+  const { t } = useLanguage();
   const [canvasTab, setCanvasTab] = useState<'both' | 'task1' | 'task2' | 'libraries'>('both');
   const oledAddrDec = config.oledAddress === '0x3D' ? 61 : 60;
   const bootMs = config.startupWaitSeconds * 1000;
@@ -167,8 +169,10 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
   const renderTask1 = () => (
     <div className="inline-flex flex-col items-start space-y-[3px]">
       <div className="text-[11px] font-mono font-semibold text-slate-500 mb-1.5">
-        Tâche 1 · Écran QliiC + ID BLE ({config.startupWaitSeconds} s), puis B{config.buttonPin}{' '}
-        (pull-up) &amp; P{config.potPin}
+        {t(
+          `Tâche 1 · Écran QliiC + ID BLE (${config.startupWaitSeconds} s), puis B${config.buttonPin} (pull-up) & P${config.potPin}`,
+          `Task 1 · QliiC + BLE ID splash (${config.startupWaitSeconds} s), then B${config.buttonPin} (pull-up) & P${config.potPin}`
+        )}
       </div>
 
       <CommandBlock
@@ -179,7 +183,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         onSelect={onSelectBlock}
         isHat
       >
-        <span>au démarrage</span>
+        <span>{t('au démarrage', 'when started')}</span>
       </CommandBlock>
 
       <CommandBlock
@@ -189,7 +193,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>initialiser OLED I2C adr</span>
+        <span>{t('initialiser OLED I2C adr', 'init OLED I2C addr')}</span>
         <Socket variant="number">{oledAddrDec}</Socket>
         <span>128 × 64</span>
       </CommandBlock>
@@ -201,10 +205,12 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>mettre</span>
+        <span>{t('mettre', 'set')}</span>
         <Socket variant="dropdown">ble_id</Socket>
-        <span>à</span>
-        <Reporter theme="ble">identifiant Bluetooth (3 lettres)</Reporter>
+        <span>{t('à', 'to')}</span>
+        <Reporter theme="ble">
+          {t('identifiant Bluetooth (3 lettres)', 'Bluetooth ID (3 letters)')}
+        </Reporter>
       </CommandBlock>
 
       <CommandBlock
@@ -214,13 +220,13 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>OLED écrire</span>
+        <span>{t('OLED écrire', 'OLED write')}</span>
         <Socket variant="string">QliiC</Socket>
         <span>y</span>
         <Socket variant="number">8</Socket>
         <span>+</span>
         <Reporter theme="data">
-          <span>joindre</span>
+          <span>{t('joindre', 'join')}</span>
           <Socket variant="string">BLE: </Socket>
           <Reporter theme="variable">ble_id</Reporter>
         </Reporter>
@@ -235,10 +241,15 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>attendre</span>
+        <span>{t('attendre', 'wait')}</span>
         <Socket variant="number">{bootMs}</Socket>
-        <span>millisecondes</span>
-        <span className="text-white/80 text-[11px]">({config.startupWaitSeconds} s → pret = vrai)</span>
+        <span>{t('millisecondes', 'millisecs')}</span>
+        <span className="text-white/80 text-[11px]">
+          {t(
+            `(${config.startupWaitSeconds} s → pret = vrai)`,
+            `(${config.startupWaitSeconds} s → pret = true)`
+          )}
+        </span>
       </CommandBlock>
 
       {/* Forever Loop */}
@@ -262,7 +273,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
             aria-hidden="true"
             className="absolute -top-[1px] left-5 w-6 h-[4px] bg-black/20 rounded-b-sm"
           />
-          <span>répéter indéfiniment</span>
+          <span>{t('répéter indéfiniment', 'forever')}</span>
           <span
             aria-hidden="true"
             style={{
@@ -291,16 +302,16 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>mettre</span>
+              <span>{t('mettre', 'set')}</span>
               <Socket variant="dropdown">btn</Socket>
-              <span>à</span>
+              <span>{t('à', 'to')}</span>
               <Reporter theme="operator">
-                <span>si non</span>
+                <span>{t('si non', 'if not')}</span>
                 <Reporter theme="pins" shape="hex">
-                  <span>broche {config.buttonPin}</span>
+                  <span>{t(`broche ${config.buttonPin}`, `pin ${config.buttonPin}`)}</span>
                   <Socket variant="dropdown">pull-up</Socket>
                 </Reporter>
-                <span>→ 1 sinon 0</span>
+                <span>{t('→ 1 sinon 0', '→ 1 else 0')}</span>
               </Reporter>
             </CommandBlock>
 
@@ -311,11 +322,11 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>mettre</span>
+              <span>{t('mettre', 'set')}</span>
               <Socket variant="dropdown">pot</Socket>
-              <span>à</span>
+              <span>{t('à', 'to')}</span>
               <Reporter theme="pins">
-                <span>lire analogique broche</span>
+                <span>{t('lire analogique broche', 'analog pin')}</span>
                 <Socket variant="number">{config.potPin}</Socket>
               </Reporter>
             </CommandBlock>
@@ -327,7 +338,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>effacer écran OLED</span>
+              <span>{t('effacer écran OLED', 'clear OLED display')}</span>
             </CommandBlock>
 
             <CommandBlock
@@ -337,9 +348,9 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>OLED écrire</span>
+              <span>{t('OLED écrire', 'OLED write')}</span>
               <Reporter theme="data">
-                <span>joindre</span>
+                <span>{t('joindre', 'join')}</span>
                 <Socket variant="string">B{config.buttonPin}: </Socket>
                 <Reporter theme="variable">btn</Reporter>
               </Reporter>
@@ -354,9 +365,9 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>OLED écrire</span>
+              <span>{t('OLED écrire', 'OLED write')}</span>
               <Reporter theme="data">
-                <span>joindre</span>
+                <span>{t('joindre', 'join')}</span>
                 <Socket variant="string">P{config.potPin}: </Socket>
                 <Reporter theme="variable">pot</Reporter>
               </Reporter>
@@ -371,7 +382,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>afficher tampon OLED</span>
+              <span>{t('afficher tampon OLED', 'show OLED buffer')}</span>
             </CommandBlock>
 
             <CommandBlock
@@ -382,9 +393,9 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               onSelect={onSelectBlock}
               isLast
             >
-              <span>attendre</span>
+              <span>{t('attendre', 'wait')}</span>
               <Socket variant="number">50</Socket>
-              <span>millisecondes</span>
+              <span>{t('millisecondes', 'millisecs')}</span>
             </CommandBlock>
           </div>
         </div>
@@ -406,8 +417,10 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
   const renderTask2 = () => (
     <div className="inline-flex flex-col items-start space-y-[3px]">
       <div className="text-[11px] font-mono font-semibold text-slate-500 mb-1.5">
-        Tâche 2 · LED Pin {config.ledPin} allumée / clignotante (ms = P{config.potPin}) quand B
-        {config.buttonPin} = 1
+        {t(
+          `Tâche 2 · LED Pin ${config.ledPin} allumée / clignotante (ms = P${config.potPin}) quand B${config.buttonPin} = 1`,
+          `Task 2 · LED Pin ${config.ledPin} ON / blinking (ms = P${config.potPin}) when B${config.buttonPin} = 1`
+        )}
       </div>
 
       <CommandBlock
@@ -418,7 +431,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         onSelect={onSelectBlock}
         isHat
       >
-        <span>au démarrage</span>
+        <span>{t('au démarrage', 'when started')}</span>
       </CommandBlock>
 
       <CommandBlock
@@ -428,11 +441,13 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>répéter jusqu’à</span>
+        <span>{t('répéter jusqu’à', 'repeat until')}</span>
         <Reporter theme="variable" shape="hex">
           pret
         </Reporter>
-        <span className="text-white/80 text-[11px]">(fin des {config.startupWaitSeconds} s)</span>
+        <span className="text-white/80 text-[11px]">
+          {t(`(fin des ${config.startupWaitSeconds} s)`, `(after ${config.startupWaitSeconds} s)`)}
+        </span>
       </CommandBlock>
 
       <div className="relative flex flex-col items-start pt-[1px]">
@@ -451,7 +466,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               : ''
           }`}
         >
-          <span>répéter indéfiniment</span>
+          <span>{t('répéter indéfiniment', 'forever')}</span>
         </button>
 
         <div className="flex items-stretch">
@@ -480,13 +495,13 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
                   : ''
               }`}
             >
-              <span>si</span>
+              <span>{t('si', 'if')}</span>
               <Reporter theme="operator" shape="hex">
                 <Reporter theme="variable">btn</Reporter>
                 <span>=</span>
                 <Socket variant="number">1</Socket>
               </Reporter>
-              <span>alors</span>
+              <span>{t('alors', 'then')}</span>
             </button>
 
             <div className="flex items-stretch">
@@ -506,10 +521,10 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
                   selectedBlockId={selectedBlockId}
                   onSelect={onSelectBlock}
                 >
-                  <span>mettre broche numérique</span>
+                  <span>{t('mettre broche numérique', 'set digital pin')}</span>
                   <Socket variant="number">{config.ledPin}</Socket>
-                  <span>à</span>
-                  <Socket variant="dropdown">haut (vrai)</Socket>
+                  <span>{t('à', 'to')}</span>
+                  <Socket variant="dropdown">{t('haut (vrai)', 'high (true)')}</Socket>
                 </CommandBlock>
 
                 <CommandBlock
@@ -519,9 +534,9 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
                   selectedBlockId={selectedBlockId}
                   onSelect={onSelectBlock}
                 >
-                  <span>si pot &gt; 0 : attendre</span>
+                  <span>{t('si pot > 0 : attendre', 'if pot > 0: wait')}</span>
                   <Reporter theme="variable">pot</Reporter>
-                  <span>millisecondes</span>
+                  <span>{t('millisecondes', 'millisecs')}</span>
                 </CommandBlock>
 
                 <CommandBlock
@@ -531,10 +546,10 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
                   selectedBlockId={selectedBlockId}
                   onSelect={onSelectBlock}
                 >
-                  <span>mettre broche numérique</span>
+                  <span>{t('mettre broche numérique', 'set digital pin')}</span>
                   <Socket variant="number">{config.ledPin}</Socket>
-                  <span>à</span>
-                  <Socket variant="dropdown">bas (faux)</Socket>
+                  <span>{t('à', 'to')}</span>
+                  <Socket variant="dropdown">{t('bas (faux)', 'low (false)')}</Socket>
                 </CommandBlock>
 
                 <CommandBlock
@@ -545,9 +560,9 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
                   onSelect={onSelectBlock}
                   isLast
                 >
-                  <span>attendre</span>
+                  <span>{t('attendre', 'wait')}</span>
                   <Reporter theme="variable">pot</Reporter>
-                  <span>millisecondes</span>
+                  <span>{t('millisecondes', 'millisecs')}</span>
                 </CommandBlock>
               </div>
             </div>
@@ -561,7 +576,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               }}
               className="mb-block relative z-10 inline-flex items-center px-3.5 py-1.5 text-[13px] font-semibold text-white border rounded-r-md"
             >
-              <span>sinon</span>
+              <span>{t('sinon', 'else')}</span>
             </button>
 
             <div className="flex items-stretch">
@@ -582,10 +597,10 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
                   onSelect={onSelectBlock}
                   isLast
                 >
-                  <span>mettre broche numérique</span>
+                  <span>{t('mettre broche numérique', 'set digital pin')}</span>
                   <Socket variant="number">{config.ledPin}</Socket>
-                  <span>à</span>
-                  <Socket variant="dropdown">bas (faux)</Socket>
+                  <span>{t('à', 'to')}</span>
+                  <Socket variant="dropdown">{t('bas (faux)', 'low (false)')}</Socket>
                 </CommandBlock>
               </div>
             </div>
@@ -624,25 +639,27 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Blocs visuels MicroBlocks
+            {t('Blocs visuels MicroBlocks', 'MicroBlocks Visual Blocks')}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            2 tâches parallèles : QliiC + ID BLE ({config.startupWaitSeconds} s) · B{config.buttonPin}{' '}
-            (pull-up) · P{config.potPin} · LED Pin {config.ledPin}
+            {t(
+              `2 tâches parallèles : QliiC + ID BLE (${config.startupWaitSeconds} s) · B${config.buttonPin} (pull-up) · P${config.potPin} · LED Pin ${config.ledPin}`,
+              `2 parallel tasks: QliiC + BLE ID (${config.startupWaitSeconds} s) · B${config.buttonPin} (pull-up) · P${config.potPin} · LED Pin ${config.ledPin}`
+            )}
           </p>
         </div>
 
         <div
           role="tablist"
-          aria-label="Vue des blocs qliic-base"
+          aria-label={t('Vue des blocs qliic-base', 'qliic-base blocks view')}
           className="inline-flex items-center p-1 bg-slate-100 rounded-lg"
         >
           {(
             [
-              { id: 'both', label: '2 Tâches' },
-              { id: 'task1', label: 'Tâche 1 · OLED' },
-              { id: 'task2', label: 'Tâche 2 · LED' },
-              { id: 'libraries', label: 'Bibliothèques' },
+              { id: 'both', label: t('2 Tâches', '2 Tasks') },
+              { id: 'task1', label: t('Tâche 1 · OLED', 'Task 1 · OLED') },
+              { id: 'task2', label: t('Tâche 2 · LED', 'Task 2 · LED') },
+              { id: 'libraries', label: t('Bibliothèques', 'Libraries') },
             ] as const
           ).map((tab) => (
             <button
@@ -667,31 +684,31 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
       <div className="px-5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#E6A822]" aria-hidden="true" />
-          Contrôle
+          {t('Contrôle', 'Control')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#4A6CD4]" aria-hidden="true" />
-          OLED (Sorties)
+          {t('OLED (Sorties)', 'OLED (Output)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#2B7A9E]" aria-hidden="true" />
-          BLE (Identifiant)
+          {t('BLE (Identifiant)', 'BLE (Identity)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#1B9AAA]" aria-hidden="true" />
-          Broches (13 pull-up / 34 / 2)
+          {t('Broches (13 pull-up / 34 / 2)', 'Pins (13 pull-up / 34 / 2)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#D4448C]" aria-hidden="true" />
-          Chaînes (Données)
+          {t('Chaînes (Données)', 'Strings (Data)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#E67E22]" aria-hidden="true" />
-          Variables
+          {t('Variables', 'Variables')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#59C059]" aria-hidden="true" />
-          Opérateurs
+          {t('Opérateurs', 'Operators')}
         </span>
       </div>
 
@@ -710,32 +727,49 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
           <div className="space-y-6 min-w-[460px]">
             <div className="inline-flex flex-col items-start space-y-[3px]">
               <CommandBlock theme="custom" isHat>
-                <span>définir</span>
-                <Reporter theme="ble">identifiant Bluetooth (3 lettres)</Reporter>
+                <span>{t('définir', 'to')}</span>
+                <Reporter theme="ble">
+                  {t('identifiant Bluetooth (3 lettres)', 'Bluetooth ID (3 letters)')}
+                </Reporter>
               </CommandBlock>
               <CommandBlock theme="ble">
-                <span>lire primitive VM</span>
+                <span>{t('lire primitive VM', 'read VM primitive')}</span>
                 <Socket variant="string">[ble:id]</Socket>
               </CommandBlock>
               <CommandBlock theme="data" isLast>
-                <span>retourner les 3 dernières lettres de l’identifiant BLE</span>
+                <span>
+                  {t(
+                    'retourner les 3 dernières lettres de l’identifiant BLE',
+                    'return the last 3 letters of the BLE ID'
+                  )}
+                </span>
               </CommandBlock>
             </div>
 
             <div className="inline-flex flex-col items-start space-y-[3px]">
               <CommandBlock theme="custom" isHat>
-                <span>définir</span>
+                <span>{t('définir', 'to')}</span>
                 <Reporter theme="oled">
-                  <span>initialiser OLED I2C adr</span>
+                  <span>{t('initialiser OLED I2C adr', 'init OLED I2C addr')}</span>
                   <Socket variant="number">{oledAddrDec}</Socket>
                   <span>128 × 64</span>
                 </Reporter>
               </CommandBlock>
               <CommandBlock theme="oled">
-                <span>configurer SSD1306 (charge pump, adressage horizontal, contraste)</span>
+                <span>
+                  {t(
+                    'configurer SSD1306 (charge pump, adressage horizontal, contraste)',
+                    'configure SSD1306 (charge pump, horizontal addressing, contrast)'
+                  )}
+                </span>
               </CommandBlock>
               <CommandBlock theme="oled" isLast>
-                <span>effacer tampon mémoire &amp; afficher sur bus I2C</span>
+                <span>
+                  {t(
+                    'effacer tampon mémoire & afficher sur bus I2C',
+                    'clear display buffer & flush over I2C bus'
+                  )}
+                </span>
               </CommandBlock>
             </div>
           </div>
@@ -751,8 +785,11 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
           <span aria-hidden="true">·</span>
           <span className="font-mono tabular-nums text-blue-700">
             {selectedMapping.startLine === selectedMapping.endLine
-              ? `Ligne ${selectedMapping.startLine}`
-              : `Lignes ${selectedMapping.startLine}–${selectedMapping.endLine}`}
+              ? t(`Ligne ${selectedMapping.startLine}`, `Line ${selectedMapping.startLine}`)
+              : t(
+                  `Lignes ${selectedMapping.startLine}–${selectedMapping.endLine}`,
+                  `Lines ${selectedMapping.startLine}–${selectedMapping.endLine}`
+                )}
           </span>
         </div>
         <p className="text-xs text-slate-600 mt-1">{selectedMapping.summary}</p>

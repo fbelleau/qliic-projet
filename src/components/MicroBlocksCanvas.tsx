@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { BlockId, BlockLineMapping, ProgramConfig } from '../types/microblocks';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface MicroBlocksCanvasProps {
   config: ProgramConfig;
@@ -168,6 +169,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
   blockMappings,
   onSelectBlock,
 }) => {
+  const { t } = useLanguage();
   const [canvasTab, setCanvasTab] = useState<'main' | 'logger_ble' | 'libraries'>('main');
 
   const graphIntervalMs = config.graphIntervalSeconds * 1000;
@@ -191,16 +193,19 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Blocs visuels MicroBlocks
+            {t('Blocs visuels MicroBlocks', 'MicroBlocks Visual Blocks')}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            3 scripts parallèles : OLED/Pin {pin}, journal {config.logIntervalMinutes} min et Bluetooth « download »
+            {t(
+              `3 scripts parallèles : OLED/Pin ${pin}, journal ${config.logIntervalMinutes} min et Bluetooth « download »`,
+              `3 parallel scripts: OLED/Pin ${pin}, ${config.logIntervalMinutes} min log, and Bluetooth "download"`
+            )}
           </p>
         </div>
 
         <div
           role="tablist"
-          aria-label="Vue des blocs MicroBlocks"
+          aria-label={t('Vue des blocs MicroBlocks', 'MicroBlocks blocks view')}
           className="inline-flex items-center p-1 bg-slate-100 rounded-lg"
         >
           <button
@@ -214,7 +219,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            OLED & Pin {pin}
+            OLED &amp; Pin {pin}
           </button>
           <button
             type="button"
@@ -227,7 +232,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Journal {config.logIntervalMinutes}m & BLE
+            {t(`Journal ${config.logIntervalMinutes}m & BLE`, `Log ${config.logIntervalMinutes}m & BLE`)}
           </button>
           <button
             type="button"
@@ -240,7 +245,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Bibliothèques
+            {t('Bibliothèques', 'Libraries')}
           </button>
         </div>
       </div>
@@ -249,35 +254,35 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
       <div className="px-5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#E6A822]" aria-hidden="true" />
-          Contrôle
+          {t('Contrôle', 'Control')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#8A55D7]" aria-hidden="true" />
-          DHT20 (Entrées)
+          {t('DHT20 (Entrées)', 'DHT20 (Input)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#4A6CD4]" aria-hidden="true" />
-          OLED (Sorties)
+          {t('OLED (Sorties)', 'OLED (Output)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#D4448C]" aria-hidden="true" />
-          Chaînes &amp; Listes (Données)
+          {t('Chaînes & Listes (Données)', 'Strings & Lists (Data)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#E67E22]" aria-hidden="true" />
-          Variables
+          {t('Variables', 'Variables')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#59C059]" aria-hidden="true" />
-          Opérateurs
+          {t('Opérateurs', 'Operators')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#1B9AAA]" aria-hidden="true" />
-          Broches (Pin {pin})
+          {t(`Broches (Pin ${pin})`, `Pins (Pin ${pin})`)}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#2B7A9E]" aria-hidden="true" />
-          BLE (Comm)
+          {t('BLE (Comm)', 'BLE (Comm)')}
         </span>
       </div>
 
@@ -293,7 +298,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
               onSelect={onSelectBlock}
               isHat
             >
-              <span>au démarrage</span>
+              <span>{t('au démarrage', 'when started')}</span>
             </CommandBlock>
 
             <CommandBlock
@@ -303,7 +308,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>initialiser DHT20</span>
+              <span>{t('initialiser DHT20', 'init DHT20')}</span>
             </CommandBlock>
 
             <CommandBlock
@@ -313,11 +318,11 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>initialiser OLED I2C adr</span>
+              <span>{t('initialiser OLED I2C adr', 'init OLED I2C addr')}</span>
               <Socket variant="number">{oledAddrDec}</Socket>
-              <span>largeur</span>
+              <span>{t('largeur', 'width')}</span>
               <Socket variant="number">128</Socket>
-              <span>hauteur</span>
+              <span>{t('hauteur', 'height')}</span>
               <Socket variant="number">{oledHeight}</Socket>
             </CommandBlock>
 
@@ -328,10 +333,10 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>mettre</span>
+              <span>{t('mettre', 'set')}</span>
               <Socket variant="dropdown">historique</Socket>
-              <span>à</span>
-              <Reporter theme="data">nouvelle liste</Reporter>
+              <span>{t('à', 'to')}</span>
+              <Reporter theme="data">{t('nouvelle liste', 'new list')}</Reporter>
             </CommandBlock>
 
             {/* Outer C-Shape Forever Loop */}
@@ -355,7 +360,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                   aria-hidden="true"
                   className="absolute -top-[1px] left-5 w-6 h-[4px] bg-black/20 rounded-b-sm"
                 />
-                <span>répéter indéfiniment</span>
+                <span>{t('répéter indéfiniment', 'forever')}</span>
                 <span
                   aria-hidden="true"
                   style={{
@@ -394,12 +399,12 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         : 'hover:brightness-[1.04]'
                     }`}
                   >
-                    <span>si</span>
+                    <span>{t('si', 'if')}</span>
                     <Reporter theme="pins" shape="hex">
-                      <span>broche numérique</span>
+                      <span>{t('broche numérique', 'digital pin')}</span>
                       <Socket variant="number">{pin}</Socket>
                     </Reporter>
-                    <span>alors</span>
+                    <span>{t('alors', 'then')}</span>
                   </button>
 
                   {/* IF branch body: 1-second graph */}
@@ -420,13 +425,13 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>mettre</span>
+                        <span>{t('mettre', 'set')}</span>
                         <Socket variant="dropdown">temp_x10</Socket>
-                        <span>à</span>
+                        <span>{t('à', 'to')}</span>
                         <Reporter theme="dht20">
                           {config.unit === 'F'
-                            ? 'DHT20 température (°F ×10)'
-                            : 'DHT20 température (°C ×10)'}
+                            ? t('DHT20 température (°F ×10)', 'DHT20 temperature (°F ×10)')
+                            : t('DHT20 température (°C ×10)', 'DHT20 temperature (°C ×10)')}
                         </Reporter>
                       </CommandBlock>
 
@@ -437,9 +442,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>ajouter</span>
+                        <span>{t('ajouter', 'add')}</span>
                         <Reporter theme="variable">temp_x10</Reporter>
-                        <span>à</span>
+                        <span>{t('à', 'to')}</span>
                         <Socket variant="dropdown">historique</Socket>
                         <span className="text-white/80 text-[11px]">(max 40)</span>
                       </CommandBlock>
@@ -451,7 +456,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>effacer écran OLED</span>
+                        <span>{t('effacer écran OLED', 'clear OLED display')}</span>
                       </CommandBlock>
 
                       <CommandBlock
@@ -461,9 +466,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>OLED écrire</span>
+                        <span>{t('OLED écrire', 'OLED write')}</span>
                         <Reporter theme="data">
-                          <span>joindre</span>
+                          <span>{t('joindre', 'join')}</span>
                           <Socket variant="string">GRAPH </Socket>
                           <Reporter theme="variable">temp_txt</Reporter>
                           <Socket variant="string">{unitLabel}</Socket>
@@ -481,11 +486,11 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>OLED tracer graphique</span>
+                        <span>{t('OLED tracer graphique', 'OLED draw graph')}</span>
                         <Reporter theme="variable">historique</Reporter>
                         <span>y</span>
                         <Socket variant="number">{graphTopY}</Socket>
-                        <span>hauteur</span>
+                        <span>{t('hauteur', 'height')}</span>
                         <Socket variant="number">{graphHeight}</Socket>
                       </CommandBlock>
 
@@ -496,7 +501,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>afficher tampon OLED</span>
+                        <span>{t('afficher tampon OLED', 'show OLED buffer')}</span>
                       </CommandBlock>
 
                       <CommandBlock
@@ -507,9 +512,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         onSelect={onSelectBlock}
                         isLast
                       >
-                        <span>attendre</span>
+                        <span>{t('attendre', 'wait')}</span>
                         <Socket variant="number">{graphIntervalMs}</Socket>
-                        <span>millisecondes</span>
+                        <span>{t('millisecondes', 'millisecs')}</span>
                       </CommandBlock>
                     </div>
                   </div>
@@ -524,7 +529,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                     }}
                     className="mb-block relative z-10 inline-flex items-center px-3.5 py-1.5 text-[13px] font-semibold text-white border rounded-r-md"
                   >
-                    <span>sinon</span>
+                    <span>{t('sinon', 'else')}</span>
                   </button>
 
                   {/* ELSE branch body: normal 60-second text readout */}
@@ -545,11 +550,11 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>mettre</span>
+                        <span>{t('mettre', 'set')}</span>
                         <Socket variant="dropdown">temp_txt</Socket>
-                        <span>à</span>
+                        <span>{t('à', 'to')}</span>
                         <Reporter theme="data">
-                          <span>formater dixièmes</span>
+                          <span>{t('formater dixièmes', 'format tenths')}</span>
                           <Reporter theme="dht20">DHT20 temp</Reporter>
                         </Reporter>
                       </CommandBlock>
@@ -562,10 +567,12 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                           selectedBlockId={selectedBlockId}
                           onSelect={onSelectBlock}
                         >
-                          <span>mettre</span>
+                          <span>{t('mettre', 'set')}</span>
                           <Socket variant="dropdown">hum_pct</Socket>
-                          <span>à</span>
-                          <Reporter theme="dht20">DHT20 humidité (%)</Reporter>
+                          <span>{t('à', 'to')}</span>
+                          <Reporter theme="dht20">
+                            {t('DHT20 humidité (%)', 'DHT20 humidity (%)')}
+                          </Reporter>
                         </CommandBlock>
                       )}
 
@@ -576,7 +583,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>effacer écran OLED</span>
+                        <span>{t('effacer écran OLED', 'clear OLED display')}</span>
                       </CommandBlock>
 
                       <CommandBlock
@@ -586,7 +593,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>OLED écrire</span>
+                        <span>{t('OLED écrire', 'OLED write')}</span>
                         <Socket variant="string">{config.headerTitle || 'TEMP DHT20'}</Socket>
                         <span>x</span>
                         <Socket variant="number">0</Socket>
@@ -601,9 +608,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>OLED écrire</span>
+                        <span>{t('OLED écrire', 'OLED write')}</span>
                         <Reporter theme="data">
-                          <span>joindre</span>
+                          <span>{t('joindre', 'join')}</span>
                           <Socket variant="string">
                             {config.oledResolution === '128x64' ? 'Temp: ' : 'T:'}
                           </Socket>
@@ -624,9 +631,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                           selectedBlockId={selectedBlockId}
                           onSelect={onSelectBlock}
                         >
-                          <span>OLED écrire</span>
+                          <span>{t('OLED écrire', 'OLED write')}</span>
                           <Reporter theme="data">
-                            <span>joindre</span>
+                            <span>{t('joindre', 'join')}</span>
                             <Socket variant="string">
                               {config.oledResolution === '128x64' ? 'Hum:  ' : 'H:'}
                             </Socket>
@@ -649,7 +656,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         selectedBlockId={selectedBlockId}
                         onSelect={onSelectBlock}
                       >
-                        <span>afficher tampon OLED</span>
+                        <span>{t('afficher tampon OLED', 'show OLED buffer')}</span>
                       </CommandBlock>
 
                       <CommandBlock
@@ -660,14 +667,21 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                         onSelect={onSelectBlock}
                         isLast
                       >
-                        <span>répéter jusqu’à</span>
+                        <span>{t('répéter jusqu’à', 'repeat until')}</span>
                         <Reporter theme="operator" shape="hex">
-                          <span>att ≥ {config.intervalSeconds} ou</span>
+                          <span>
+                            {t(
+                              `att ≥ ${config.intervalSeconds} ou`,
+                              `att ≥ ${config.intervalSeconds} or`
+                            )}
+                          </span>
                           <Reporter theme="pins" shape="hex">
-                            <span>broche {pin}</span>
+                            <span>{t(`broche ${pin}`, `pin ${pin}`)}</span>
                           </Reporter>
                         </Reporter>
-                        <span className="text-white/85 text-[11px]">(pas 1000 ms)</span>
+                        <span className="text-white/85 text-[11px]">
+                          {t('(pas 1000 ms)', '(1000 ms step)')}
+                        </span>
                       </CommandBlock>
                     </div>
                   </div>
@@ -709,8 +723,10 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 onSelect={onSelectBlock}
                 isHat
               >
-                <span>au démarrage</span>
-                <span className="text-white/80 text-[11px]">(journal {config.logIntervalMinutes} min)</span>
+                <span>{t('au démarrage', 'when started')}</span>
+                <span className="text-white/80 text-[11px]">
+                  {t(`(journal ${config.logIntervalMinutes} min)`, `(${config.logIntervalMinutes} min log)`)}
+                </span>
               </CommandBlock>
 
               <CommandBlock
@@ -720,9 +736,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 selectedBlockId={selectedBlockId}
                 onSelect={onSelectBlock}
               >
-                <span>attendre</span>
+                <span>{t('attendre', 'wait')}</span>
                 <Socket variant="number">1500</Socket>
-                <span>millisecondes</span>
+                <span>{t('millisecondes', 'millisecs')}</span>
               </CommandBlock>
 
               <div className="relative flex flex-col items-start pt-[1px]">
@@ -737,7 +753,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                     selectedBlockId === 'log_loop' ? 'ring-2 ring-slate-900 ring-offset-1' : ''
                   }`}
                 >
-                  <span>répéter indéfiniment</span>
+                  <span>{t('répéter indéfiniment', 'forever')}</span>
                 </button>
 
                 <div className="flex items-stretch">
@@ -758,11 +774,11 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                       selectedBlockId={selectedBlockId}
                       onSelect={onSelectBlock}
                     >
-                      <span>mettre</span>
+                      <span>{t('mettre', 'set')}</span>
                       <Socket variant="dropdown">ts_sec</Socket>
-                      <span>à</span>
+                      <span>{t('à', 'to')}</span>
                       <Reporter theme="operator">
-                        <Reporter theme="control">millisecondes</Reporter>
+                        <Reporter theme="control">{t('millisecondes', 'millisecs')}</Reporter>
                         <span>÷</span>
                         <Socket variant="number">1000</Socket>
                       </Reporter>
@@ -775,11 +791,11 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                       selectedBlockId={selectedBlockId}
                       onSelect={onSelectBlock}
                     >
-                      <span>mettre</span>
+                      <span>{t('mettre', 'set')}</span>
                       <Socket variant="dropdown">log_t</Socket>
-                      <span>à</span>
+                      <span>{t('à', 'to')}</span>
                       <Reporter theme="data">
-                        <span>formater dixièmes</span>
+                        <span>{t('formater dixièmes', 'format tenths')}</span>
                         <Reporter theme="dht20">DHT20 temp</Reporter>
                       </Reporter>
                     </CommandBlock>
@@ -791,10 +807,12 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                       selectedBlockId={selectedBlockId}
                       onSelect={onSelectBlock}
                     >
-                      <span>mettre</span>
+                      <span>{t('mettre', 'set')}</span>
                       <Socket variant="dropdown">log_h</Socket>
-                      <span>à</span>
-                      <Reporter theme="dht20">DHT20 humidité (%)</Reporter>
+                      <span>{t('à', 'to')}</span>
+                      <Reporter theme="dht20">
+                        {t('DHT20 humidité (%)', 'DHT20 humidity (%)')}
+                      </Reporter>
                     </CommandBlock>
 
                     <CommandBlock
@@ -804,11 +822,11 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                       selectedBlockId={selectedBlockId}
                       onSelect={onSelectBlock}
                     >
-                      <span>mettre</span>
+                      <span>{t('mettre', 'set')}</span>
                       <Socket variant="dropdown">ligne</Socket>
-                      <span>à</span>
+                      <span>{t('à', 'to')}</span>
                       <Reporter theme="data">
-                        <span>BLE formater ligne ts</span>
+                        <span>{t('BLE formater ligne ts', 'BLE format line ts')}</span>
                         <Reporter theme="variable">ts_sec</Reporter>
                         <span>temp</span>
                         <Reporter theme="variable">log_t</Reporter>
@@ -824,9 +842,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                       selectedBlockId={selectedBlockId}
                       onSelect={onSelectBlock}
                     >
-                      <span>ajouter</span>
+                      <span>{t('ajouter', 'add')}</span>
                       <Reporter theme="variable">ligne</Reporter>
-                      <span>à</span>
+                      <span>{t('à', 'to')}</span>
                       <Socket variant="dropdown">journal</Socket>
                       <span className="text-white/80 text-[11px]">(max 288)</span>
                     </CommandBlock>
@@ -839,9 +857,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                       onSelect={onSelectBlock}
                       isLast
                     >
-                      <span>attendre</span>
+                      <span>{t('attendre', 'wait')}</span>
                       <Socket variant="number">{logIntervalMs}</Socket>
-                      <span>millisecondes</span>
+                      <span>{t('millisecondes', 'millisecs')}</span>
                     </CommandBlock>
                   </div>
                 </div>
@@ -869,7 +887,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 onSelect={onSelectBlock}
                 isHat
               >
-                <span>quand je reçois</span>
+                <span>{t('quand je reçois', 'when I receive')}</span>
                 <Socket variant="string">download</Socket>
               </CommandBlock>
 
@@ -880,7 +898,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 selectedBlockId={selectedBlockId}
                 onSelect={onSelectBlock}
               >
-                <span>BLE envoyer ligne</span>
+                <span>{t('BLE envoyer ligne', 'BLE send line')}</span>
                 <Socket variant="string">{csvHeader}</Socket>
               </CommandBlock>
 
@@ -900,9 +918,9 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                       : ''
                   }`}
                 >
-                  <span>pour chaque</span>
+                  <span>{t('pour chaque', 'for')}</span>
                   <Socket variant="dropdown">entree</Socket>
-                  <span>dans</span>
+                  <span>{t('dans', 'in')}</span>
                   <Reporter theme="variable">journal</Reporter>
                 </button>
 
@@ -924,9 +942,11 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                       onSelect={onSelectBlock}
                       isLast
                     >
-                      <span>BLE envoyer ligne</span>
+                      <span>{t('BLE envoyer ligne', 'BLE send line')}</span>
                       <Reporter theme="variable">entree</Reporter>
-                      <span className="text-white/80 text-[11px]">(pause 50 ms)</span>
+                      <span className="text-white/80 text-[11px]">
+                        {t('(pause 50 ms)', '(50 ms pause)')}
+                      </span>
                     </CommandBlock>
                   </div>
                 </div>
@@ -949,7 +969,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 onSelect={onSelectBlock}
                 isLast
               >
-                <span>BLE envoyer ligne</span>
+                <span>{t('BLE envoyer ligne', 'BLE send line')}</span>
                 <Socket variant="string">END</Socket>
               </CommandBlock>
             </div>
@@ -958,62 +978,69 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
           <div className="grid grid-cols-1 gap-7 min-w-[460px]">
             <div className="inline-flex flex-col items-start space-y-[3px]">
               <CommandBlock theme="custom" isHat>
-                <span>définir</span>
+                <span>{t('définir', 'to')}</span>
                 <Reporter theme="ble">
-                  <span>BLE envoyer ligne</span>
+                  <span>{t('BLE envoyer ligne', 'BLE send line')}</span>
                   <Socket variant="string">texte</Socket>
                 </Reporter>
               </CommandBlock>
               <CommandBlock theme="control">
-                <span>envoyer message Bluetooth</span>
+                <span>{t('envoyer message Bluetooth', 'send Bluetooth broadcast')}</span>
                 <Reporter theme="variable">texte</Reporter>
               </CommandBlock>
               <CommandBlock theme="control" isLast>
-                <span>attendre</span>
+                <span>{t('attendre', 'wait')}</span>
                 <Socket variant="number">50</Socket>
-                <span>millisecondes</span>
+                <span>{t('millisecondes', 'millisecs')}</span>
               </CommandBlock>
             </div>
 
             <div className="inline-flex flex-col items-start space-y-[3px]">
               <CommandBlock theme="custom" isHat>
-                <span>définir</span>
+                <span>{t('définir', 'to')}</span>
                 <Reporter theme="oled">
-                  <span>OLED tracer graphique</span>
+                  <span>{t('OLED tracer graphique', 'OLED draw graph')}</span>
                   <Socket variant="string">liste</Socket>
                   <span>y</span>
                   <Socket variant="number">topY</Socket>
-                  <span>hauteur</span>
+                  <span>{t('hauteur', 'height')}</span>
                   <Socket variant="number">h</Socket>
                 </Reporter>
               </CommandBlock>
               <CommandBlock theme="oled">
-                <span>OLED ligne x1</span>
+                <span>{t('OLED ligne x1', 'OLED line x1')}</span>
                 <Socket variant="number">0</Socket>
                 <span>y1</span>
                 <Reporter theme="variable">topY</Reporter>
-                <span>à x2</span>
+                <span>{t('à x2', 'to x2')}</span>
                 <Socket variant="number">0</Socket>
                 <span>y2</span>
                 <Reporter theme="variable">baseY</Reporter>
               </CommandBlock>
               <CommandBlock theme="oled" isLast>
-                <span>pour chaque point → OLED ligne (prevX, prevY) à (cx, cy)</span>
+                <span>
+                  {t(
+                    'pour chaque point → OLED ligne (prevX, prevY) à (cx, cy)',
+                    'for each point → OLED line (prevX, prevY) to (cx, cy)'
+                  )}
+                </span>
               </CommandBlock>
             </div>
 
             <div className="inline-flex flex-col items-start space-y-[3px]">
               <CommandBlock theme="custom" isHat>
-                <span>définir</span>
-                <Reporter theme="dht20">DHT20 température (°C ×10)</Reporter>
+                <span>{t('définir', 'to')}</span>
+                <Reporter theme="dht20">
+                  {t('DHT20 température (°C ×10)', 'DHT20 temperature (°C ×10)')}
+                </Reporter>
               </CommandBlock>
               <CommandBlock theme="dht20">
-                <span>_dht20 lire trame I2C</span>
+                <span>{t('_dht20 lire trame I2C', '_dht20 read I2C frame')}</span>
               </CommandBlock>
               <CommandBlock theme="variable">
-                <span>variable locale</span>
+                <span>{t('variable locale', 'local variable')}</span>
                 <Socket variant="string">t16</Socket>
-                <span>à</span>
+                <span>{t('à', 'to')}</span>
                 <Reporter theme="operator">
                   <Reporter theme="variable">_dht20_temp_raw</Reporter>
                   <span>&gt;&gt;</span>
@@ -1021,7 +1048,7 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
                 </Reporter>
               </CommandBlock>
               <CommandBlock theme="control" isLast>
-                <span>retourner</span>
+                <span>{t('retourner', 'return')}</span>
                 <Reporter theme="operator">
                   <Reporter theme="operator">
                     <Reporter theme="operator">
@@ -1050,8 +1077,11 @@ export const MicroBlocksCanvas: React.FC<MicroBlocksCanvasProps> = ({
           <span aria-hidden="true">·</span>
           <span className="font-mono tabular-nums text-blue-700">
             {selectedMapping.startLine === selectedMapping.endLine
-              ? `Ligne ${selectedMapping.startLine}`
-              : `Lignes ${selectedMapping.startLine}–${selectedMapping.endLine}`}
+              ? t(`Ligne ${selectedMapping.startLine}`, `Line ${selectedMapping.startLine}`)
+              : t(
+                  `Lignes ${selectedMapping.startLine}–${selectedMapping.endLine}`,
+                  `Lines ${selectedMapping.startLine}–${selectedMapping.endLine}`
+                )}
           </span>
         </div>
         <p className="text-xs text-slate-600 mt-1">{selectedMapping.summary}</p>

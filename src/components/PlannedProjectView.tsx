@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 import { PROJECTS, ProjectMeta } from '../data/projects';
+import { LanguageToggle } from './LanguageToggle';
 import { MontageStepsSection } from './MontageStepsSection';
 
 interface PlannedProjectViewProps {
@@ -14,13 +16,14 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
   onBack,
   onSelectProject,
 }) => {
+  const { t } = useLanguage();
   const numLabel = String(project.index).padStart(2, '0');
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <button
             type="button"
             onClick={onBack}
@@ -31,7 +34,7 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
           </button>
 
           <nav
-            aria-label="Navigation projet"
+            aria-label={t('Navigation projet', 'Project navigation')}
             className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
           >
             <button
@@ -39,7 +42,7 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
               onClick={onBack}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Tous les projets
+              {t('Tous les projets', 'All projects')}
             </button>
             <button
               type="button"
@@ -55,19 +58,27 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
             >
               noel
             </button>
+            <button
+              type="button"
+              onClick={() => onSelectProject('qliic-base')}
+              className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+            >
+              qliic-base
+            </button>
             <span className="text-slate-900 font-mono whitespace-nowrap shrink-0">
               {project.name}
             </span>
           </nav>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <LanguageToggle />
             <button
               type="button"
               onClick={onBack}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Retour aux projets</span>
+              <span>{t('Retour aux projets', 'Back to projects')}</span>
             </button>
           </div>
         </div>
@@ -76,11 +87,15 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
       <main className="max-w-[960px] w-full mx-auto px-6 py-14 space-y-8 flex-1">
         <div className="bg-white border border-slate-200 rounded-xl p-8 space-y-6">
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-500 tabular-nums">
-            <span>Projet {numLabel} / 12</span>
+            <span>
+              {t('Projet', 'Project')} {numLabel} / 12
+            </span>
             <span aria-hidden="true">·</span>
-            <span>Statut : À venir</span>
+            <span>{t('Statut : À venir', 'Status: Planned')}</span>
             <span aria-hidden="true">·</span>
-            <span>Fichier prévu : {project.ubpFileName}</span>
+            <span>
+              {t('Fichier prévu :', 'Planned file:')} {project.ubpFileName}
+            </span>
           </div>
 
           <div>
@@ -88,10 +103,19 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
               {project.name}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed max-w-2xl">
-              Cet emplacement est prêt pour accueillir le programme MicroBlocks{' '}
-              <span className="font-mono text-slate-800">{project.name}</span> (blocs visuels, fichier Smalltalk{' '}
-              <span className="font-mono text-slate-800">.ubp</span>, bibliothèques embarquées et simulateur). Décrivez simplement le cahier des charges de{' '}
-              <span className="font-mono text-slate-800">{project.name}</span> dans la conversation pour le générer ici.
+              {t(
+                'Cet emplacement est prêt pour accueillir le programme MicroBlocks ',
+                'This slot is reserved for the MicroBlocks program '
+              )}
+              <span className="font-mono text-slate-800">{project.name}</span>
+              {t(' (blocs visuels, fichier Smalltalk ', ' (visual blocks, Smalltalk ')}
+              <span className="font-mono text-slate-800">.ubp</span>
+              {t(
+                ', bibliothèques embarquées et simulateur). Décrivez simplement le cahier des charges de ',
+                ' file, embedded libraries, and simulator). Simply describe the requirements for '
+              )}
+              <span className="font-mono text-slate-800">{project.name}</span>
+              {t(' dans la conversation pour le générer ici.', ' in the chat to generate it here.')}
             </p>
           </div>
 
@@ -102,7 +126,7 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Retour à la sélection</span>
+              <span>{t('Retour à la sélection', 'Back to selection')}</span>
             </button>
 
             <button
@@ -110,7 +134,7 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
               onClick={() => onSelectProject('dht-oled')}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Ouvrir dht-oled</span>
+              <span>{t('Ouvrir dht-oled', 'Open dht-oled')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
 
@@ -119,7 +143,16 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
               onClick={() => onSelectProject('noel')}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Ouvrir noel</span>
+              <span>{t('Ouvrir noel', 'Open noel')}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectProject('qliic-base')}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>{t('Ouvrir qliic-base', 'Open qliic-base')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -130,7 +163,9 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
 
         {/* Quick Project Index */}
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-          <h2 className="text-sm font-bold text-slate-900">Accès rapide aux 12 projets</h2>
+          <h2 className="text-sm font-bold text-slate-900">
+            {t('Accès rapide aux 12 projets', 'Quick access to all 12 projects')}
+          </h2>
           <div className="flex flex-wrap gap-2">
             {PROJECTS.map((item) => (
               <button

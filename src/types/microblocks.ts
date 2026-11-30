@@ -58,13 +58,7 @@ export type UbpModuleKey = 'all' | 'main' | 'dht20' | 'oled' | 'ble' | 'strings'
 export interface BlockLineMapping {
   blockId: BlockId;
   label: string;
-  category:
-    | 'Contrôle'
-    | 'Capteur DHT20'
-    | 'Écran OLED'
-    | 'Variables'
-    | 'Broches / Entrées'
-    | 'Bluetooth BLE';
+  category: string;
   summary: string;
   startLine: number;
   endLine: number;

@@ -298,7 +298,12 @@ to OLEDShowGDBuffer {
   }
 }`;
 
-export function generateNoelUbpProgram(config: NoelConfig): GeneratedNoelUbp {
+export function generateNoelUbpProgram(
+  config: NoelConfig,
+  lang: 'fr' | 'en' = 'fr'
+): GeneratedNoelUbp {
+  const isEn = lang === 'en';
+  const tr = (fr: string, en: string) => (isEn ? en : fr);
   const potPin = Math.max(0, Math.round(config.potPin));
   const ledPin = Math.max(0, Math.round(config.ledPin));
   const ledCount = Math.max(1, Math.min(24, Math.round(config.ledCount)));
@@ -319,38 +324,44 @@ export function generateNoelUbpProgram(config: NoelConfig): GeneratedNoelUbp {
   push('author MicroBlocks');
   push('version 1 1');
   push(
-    `description 'Projet noel : 2 taches paralleles (RGB ${ledCount} LED pin ${ledPin}, 3 chants RTTTL buzzer pin ${buzzerPin}, pot pin ${potPin}, bouton pin ${buttonPin}) + OLED I2C ${config.oledAddress} (b: 0/1 et p: 1/2/3).'`
+    `description 'Projet noel : 2 taches paralleles (RGB ${ledCount} LED pin ${ledPin} couleur aleatoire a chaque iteration, 3 chants RTTTL buzzer pin ${buzzerPin}, pot pin ${potPin}, bouton pin ${buttonPin}) + OLED I2C ${config.oledAddress} (b: 0/1 et p: 1/2/3).'`
   );
   push('variables pot choix btn melodie');
   push('');
 
-  // Task 1: RGB 7 LED on Pin 12
+  // Task 1: RGB 7 LED on Pin 12 (random color on every iteration)
   push('script 40 40 {');
   const lStart = push('whenStarted');
   blockRanges.led_when_started = { start: lStart, end: lStart };
 
-  push(`comment 'Tache 1 : LED RGB aleatoire decalee chaque ${shiftMs} ms sur broche ${ledPin}'`);
+  push(
+    `comment 'Tache 1 : LED RGB couleur aleatoire a chaque iteration (${shiftMs} ms) sur broche ${ledPin}'`
+  );
 
   const lAttach = push(`neoPixelAttach ${ledCount} ${ledPin}`);
   blockRanges.led_attach = { start: lAttach, end: lAttach };
 
-  const lClear = push('clearNeoPixels');
-  blockRanges.led_clear = { start: lClear, end: lClear };
-
   if (config.ledMode === 'single') {
-    const lRand = push('setNeoPixelColor 1 (randomColor)');
+    const lForever = push('forever {');
+    const lLoopStart = push(`  for i ${ledCount} {`);
+    const lClear = push('    clearNeoPixels');
+    blockRanges.led_clear = { start: lClear, end: lClear };
+
+    const lRand = push('    setNeoPixelColor i (randomColor)');
     blockRanges.led_set_random = { start: lRand, end: lRand };
 
-    const lForever = push('forever {');
-    const lWait = push(`  waitMillis ${shiftMs}`);
+    const lWait = push(`    waitMillis ${shiftMs}`);
     blockRanges.led_wait = { start: lWait, end: lWait };
 
-    const lRot = push('  rotateNeoPixelsBy 1');
-    blockRanges.led_rotate = { start: lRot, end: lRot };
+    const lLoopEnd = push('  }');
+    blockRanges.led_rotate = { start: lLoopStart, end: lLoopEnd };
 
     const lForeverEnd = push('}');
     blockRanges.led_forever = { start: lForever, end: lForeverEnd };
   } else {
+    const lClear = push('clearNeoPixels');
+    blockRanges.led_clear = { start: lClear, end: lClear };
+
     const lForever = push('forever {');
     const lRot = push('  rotateNeoPixelsBy 1');
     blockRanges.led_rotate = { start: lRot, end: lRot };
@@ -453,176 +464,281 @@ export function generateNoelUbpProgram(config: NoelConfig): GeneratedNoelUbp {
 
   const r = (id: NoelBlockId) => blockRanges[id] ?? { start: 1, end: 1 };
 
+  const catControl = tr('Contrôle', 'Control');
+  const catNeo = 'NeoPixel (RGB)';
+  const catSound = tr('Son / RTTTL', 'Sound / RTTTL');
+  const catOled = tr('Écran OLED', 'OLED Display');
+  const catVars = 'Variables';
+  const catPins = tr('Broches / Entrées', 'Pins / Inputs');
+
   const blockMappings: Record<NoelBlockId, NoelBlockLineMapping> = {
     led_when_started: {
       blockId: 'led_when_started',
-      label: 'Tâche 1 : au démarrage',
-      category: 'Contrôle',
-      summary: 'Démarre la tâche parallèle dédiée au ruban/anneau RGB.',
+      label: tr('Tâche 1 : au démarrage', 'Task 1: when started'),
+      category: catControl,
+      summary: tr(
+        'Démarre la tâche parallèle dédiée au ruban/anneau RGB.',
+        'Starts the parallel task dedicated to the RGB ring/strip.'
+      ),
       startLine: r('led_when_started').start,
       endLine: r('led_when_started').end,
     },
     led_attach: {
       blockId: 'led_attach',
-      label: `attacher ${ledCount} NeoPixels broche ${ledPin}`,
-      category: 'NeoPixel (RGB)',
-      summary: `Configure ${ledCount} LED RGB WS2812B sur la broche ${ledPin}.`,
+      label: tr(
+        `attacher ${ledCount} NeoPixels broche ${ledPin}`,
+        `attach ${ledCount} NeoPixels to pin ${ledPin}`
+      ),
+      category: catNeo,
+      summary: tr(
+        `Configure ${ledCount} LED RGB WS2812B sur la broche ${ledPin}.`,
+        `Configures ${ledCount} WS2812B RGB LEDs on pin ${ledPin}.`
+      ),
       startLine: r('led_attach').start,
       endLine: r('led_attach').end,
     },
     led_clear: {
       blockId: 'led_clear',
-      label: 'effacer NeoPixels',
-      category: 'NeoPixel (RGB)',
-      summary: 'Éteint toutes les LED RGB avant d’allumer la couleur initiale.',
+      label: tr('effacer NeoPixels', 'clear NeoPixels'),
+      category: catNeo,
+      summary:
+        config.ledMode === 'single'
+          ? tr(
+              'Éteint la LED précédente avant d’allumer la LED suivante avec une nouvelle couleur aléatoire.',
+              'Turns off the previous LED before lighting the next LED with a new random color.'
+            )
+          : tr(
+              'Éteint toutes les LED RGB avant de démarrer la traînée.',
+              'Turns off all RGB LEDs before starting the trail.'
+            ),
       startLine: r('led_clear').start,
       endLine: r('led_clear').end,
     },
     led_set_random: {
       blockId: 'led_set_random',
-      label: 'mettre NeoPixel 1 couleur aléatoire',
-      category: 'NeoPixel (RGB)',
+      label:
+        config.ledMode === 'single'
+          ? tr('mettre NeoPixel i couleur aléatoire', 'set NeoPixel i random color')
+          : tr('mettre NeoPixel 1 couleur aléatoire', 'set NeoPixel 1 random color'),
+      category: catNeo,
       summary:
         config.ledMode === 'single'
-          ? 'Allume la LED 1 avec une couleur RGB aléatoire.'
-          : 'Injecte une nouvelle couleur RGB aléatoire sur la LED 1 à chaque pas.',
+          ? tr(
+              'Attribue une nouvelle couleur RGB aléatoire à la LED i à chaque itération.',
+              'Assigns a new random RGB color to LED i on every iteration.'
+            )
+          : tr(
+              'Injecte une nouvelle couleur RGB aléatoire sur la LED 1 à chaque itération.',
+              'Injects a new random RGB color onto LED 1 on every iteration.'
+            ),
       startLine: r('led_set_random').start,
       endLine: r('led_set_random').end,
     },
     led_forever: {
       blockId: 'led_forever',
-      label: 'répéter indéfiniment (RGB)',
-      category: 'Contrôle',
-      summary: 'Boucle infinie qui décale l’affichage RGB sans bloquer la musique ni l’OLED.',
+      label: tr('répéter indéfiniment (RGB)', 'forever (RGB)'),
+      category: catControl,
+      summary: tr(
+        'Boucle infinie qui anime l’anneau RGB sans bloquer la musique ni l’OLED.',
+        'Infinite loop driving the RGB ring without blocking the melody or OLED.'
+      ),
       startLine: r('led_forever').start,
       endLine: r('led_forever').end,
     },
     led_wait: {
       blockId: 'led_wait',
-      label: `attendre ${shiftMs} millisecondes`,
-      category: 'Contrôle',
-      summary: `Cadence le décalage des LED toutes les ${(shiftMs / 1000).toFixed(1)} s.`,
+      label: tr(`attendre ${shiftMs} millisecondes`, `wait ${shiftMs} millisecs`),
+      category: catControl,
+      summary: tr(
+        `Cadence chaque itération LED toutes les ${(shiftMs / 1000).toFixed(1)} s.`,
+        `Paces each LED iteration every ${(shiftMs / 1000).toFixed(1)} s.`
+      ),
       startLine: r('led_wait').start,
       endLine: r('led_wait').end,
     },
     led_rotate: {
       blockId: 'led_rotate',
-      label: 'décaler les NeoPixels de 1',
-      category: 'NeoPixel (RGB)',
-      summary: `Décale circulairement la couleur sur les ${ledCount} LED RGB.`,
+      label:
+        config.ledMode === 'single'
+          ? tr(`pour i de 1 à ${ledCount}`, `for i in ${ledCount}`)
+          : tr('décaler les NeoPixels de 1', 'rotate NeoPixels by 1'),
+      category: config.ledMode === 'single' ? catControl : catNeo,
+      summary:
+        config.ledMode === 'single'
+          ? tr(
+              `Parcourt chaque LED (1 à ${ledCount}) et change sa couleur aléatoirement à chaque itération.`,
+              `Steps through each LED (1 to ${ledCount}) with a new random color on every iteration.`
+            )
+          : tr(
+              `Décale circulairement les couleurs sur les ${ledCount} LED RGB.`,
+              `Circularly shifts colors across all ${ledCount} RGB LEDs.`
+            ),
       startLine: r('led_rotate').start,
       endLine: r('led_rotate').end,
     },
     melody_when_started: {
       blockId: 'melody_when_started',
-      label: 'Tâche 2 : au démarrage',
-      category: 'Contrôle',
-      summary: 'Démarre la tâche parallèle OLED, potentiomètre, bouton et buzzer RTTTL.',
+      label: tr('Tâche 2 : au démarrage', 'Task 2: when started'),
+      category: catControl,
+      summary: tr(
+        'Démarre la tâche parallèle OLED, potentiomètre, bouton et buzzer RTTTL.',
+        'Starts the parallel OLED, potentiometer, button, and RTTTL buzzer task.'
+      ),
       startLine: r('melody_when_started').start,
       endLine: r('melody_when_started').end,
     },
     buzzer_attach: {
       blockId: 'buzzer_attach',
-      label: `attacher buzzer broche ${buzzerPin}`,
-      category: 'Son / RTTTL',
-      summary: `Associe le buzzer piézoélectrique à la broche ${buzzerPin}.`,
+      label: tr(`attacher buzzer broche ${buzzerPin}`, `attach buzzer to pin ${buzzerPin}`),
+      category: catSound,
+      summary: tr(
+        `Associe le buzzer piézoélectrique à la broche ${buzzerPin}.`,
+        `Binds the piezo buzzer to pin ${buzzerPin}.`
+      ),
       startLine: r('buzzer_attach').start,
       endLine: r('buzzer_attach').end,
     },
     oled_init: {
       blockId: 'oled_init',
-      label: `initialiser OLED I2C ${config.oledAddress} (128×64)`,
-      category: 'Écran OLED',
-      summary: `Initialise l’écran OLED SSD1306 à l’adresse I2C ${config.oledAddress} (${oledAddrDec}).`,
+      label: tr(
+        `initialiser OLED I2C ${config.oledAddress} (128×64)`,
+        `init I2C OLED ${config.oledAddress} (128×64)`
+      ),
+      category: catOled,
+      summary: tr(
+        `Initialise l’écran OLED SSD1306 à l’adresse I2C ${config.oledAddress} (${oledAddrDec}).`,
+        `Initializes the SSD1306 OLED display at I2C address ${config.oledAddress} (${oledAddrDec}).`
+      ),
       startLine: r('oled_init').start,
       endLine: r('oled_init').end,
     },
     melody_forever: {
       blockId: 'melody_forever',
-      label: 'répéter indéfiniment (OLED & RTTTL)',
-      category: 'Contrôle',
-      summary: 'Lit le potentiomètre et le bouton, met à jour l’OLED et lance la mélodie.',
+      label: tr('répéter indéfiniment (OLED & RTTTL)', 'forever (OLED & RTTTL)'),
+      category: catControl,
+      summary: tr(
+        'Lit le potentiomètre et le bouton, met à jour l’OLED et lance la mélodie.',
+        'Reads the potentiometer and button, refreshes the OLED, and plays the melody.'
+      ),
       startLine: r('melody_forever').start,
       endLine: r('melody_forever').end,
     },
     pot_read: {
       blockId: 'pot_read',
-      label: `pot ← lire analogique broche ${potPin}`,
-      category: 'Broches / Entrées',
-      summary: `Lit la tension du potentiomètre (0 à 1023) sur la broche ${potPin}.`,
+      label: tr(`pot ← lire analogique broche ${potPin}`, `pot ← read analog pin ${potPin}`),
+      category: catPins,
+      summary: tr(
+        `Lit la tension du potentiomètre (0 à 1023) sur la broche ${potPin}.`,
+        `Reads the potentiometer value (0 to 1023) on pin ${potPin}.`
+      ),
       startLine: r('pot_read').start,
       endLine: r('pot_read').end,
     },
     select_song_1: {
       blockId: 'select_song_1',
-      label: 'si pot < 341 → p = 1 (Vive le Vent)',
-      category: 'Variables',
-      summary: 'Sélectionne choix = 1 et la mélodie RTTTL Vive le Vent dans le premier tiers.',
+      label: tr('si pot < 341 → p = 1 (Vive le Vent)', 'if pot < 341 → p = 1 (Jingle Bells)'),
+      category: catVars,
+      summary: tr(
+        'Sélectionne choix = 1 et la mélodie RTTTL Vive le Vent dans le premier tiers.',
+        'Selects choice = 1 and the Jingle Bells RTTTL melody in the first third.'
+      ),
       startLine: r('select_song_1').start,
       endLine: r('select_song_1').end,
     },
     select_song_2: {
       blockId: 'select_song_2',
-      label: 'si pot < 682 → p = 2 (Douce Nuit)',
-      category: 'Variables',
-      summary: 'Sélectionne choix = 2 et la mélodie RTTTL Douce Nuit dans le second tiers.',
+      label: tr('si pot < 682 → p = 2 (Douce Nuit)', 'if pot < 682 → p = 2 (Silent Night)'),
+      category: catVars,
+      summary: tr(
+        'Sélectionne choix = 2 et la mélodie RTTTL Douce Nuit dans le second tiers.',
+        'Selects choice = 2 and the Silent Night RTTTL melody in the middle third.'
+      ),
       startLine: r('select_song_2').start,
       endLine: r('select_song_2').end,
     },
     select_song_3: {
       blockId: 'select_song_3',
-      label: 'sinon → p = 3 (We Wish You a Merry Christmas)',
-      category: 'Variables',
-      summary: 'Sélectionne choix = 3 et la 3e mélodie RTTTL dans le dernier tiers (682–1023).',
+      label: tr(
+        'sinon → p = 3 (We Wish You a Merry Christmas)',
+        'else → p = 3 (We Wish You a Merry Christmas)'
+      ),
+      category: catVars,
+      summary: tr(
+        'Sélectionne choix = 3 et la 3e mélodie RTTTL dans le dernier tiers (682–1023).',
+        'Selects choice = 3 and the 3rd RTTTL melody in the upper third (682–1023).'
+      ),
       startLine: r('select_song_3').start,
       endLine: r('select_song_3').end,
     },
     btn_read: {
       blockId: 'btn_read',
-      label: `btn ← 1 si broche ${buttonPin} sinon 0`,
-      category: 'Broches / Entrées',
-      summary: `Convertit l’état du bouton broche ${buttonPin} en 0 ou 1 pour l’affichage OLED.`,
+      label: tr(
+        `btn ← 1 si broche ${buttonPin} sinon 0`,
+        `btn ← 1 if pin ${buttonPin} else 0`
+      ),
+      category: catPins,
+      summary: tr(
+        `Convertit l’état du bouton broche ${buttonPin} en 0 ou 1 pour l’affichage OLED.`,
+        `Converts button pin ${buttonPin} state into 0 or 1 for the OLED display.`
+      ),
       startLine: r('btn_read').start,
       endLine: r('btn_read').end,
     },
     oled_update: {
       blockId: 'oled_update',
-      label: 'OLED afficher « b: 0/1 » et « p: 1/2/3 »',
-      category: 'Écran OLED',
-      summary:
+      label: tr('OLED afficher « b: 0/1 » et « p: 1/2/3 »', 'OLED display "b: 0/1" & "p: 1/2/3"'),
+      category: catOled,
+      summary: tr(
         'Affiche l’état du bouton (b: 0 ou 1) sur la 1re ligne et le choix potentiomètre (p: 1, 2 ou 3) sur la 2e ligne.',
+        'Shows button state (b: 0 or 1) on line 1 and potentiometer choice (p: 1, 2, or 3) on line 2.'
+      ),
       startLine: r('oled_update').start,
       endLine: r('oled_update').end,
     },
     button_check: {
       blockId: 'button_check',
-      label: 'si btn = 1 alors jouer mélodie',
-      category: 'Contrôle',
-      summary: `Déclenche la lecture RTTTL dès que le bouton broche ${buttonPin} passe à 1.`,
+      label: tr('si btn = 1 alors jouer mélodie', 'if btn = 1 then play melody'),
+      category: catControl,
+      summary: tr(
+        `Déclenche la lecture RTTTL dès que le bouton broche ${buttonPin} passe à 1.`,
+        `Triggers RTTTL playback as soon as button pin ${buttonPin} reads 1.`
+      ),
       startLine: r('button_check').start,
       endLine: r('button_check').end,
     },
     play_rtttl: {
       blockId: 'play_rtttl',
-      label: 'jouer mélodie RTTTL (melodie)',
-      category: 'Son / RTTTL',
-      summary: `Interprète la chaîne RTTTL et joue chaque note sur le buzzer broche ${buzzerPin}.`,
+      label: tr('jouer mélodie RTTTL (melodie)', 'play RTTTL melody (melodie)'),
+      category: catSound,
+      summary: tr(
+        `Interprète la chaîne RTTTL et joue chaque note sur le buzzer broche ${buzzerPin}.`,
+        `Parses the RTTTL string and plays each note on buzzer pin ${buzzerPin}.`
+      ),
       startLine: r('play_rtttl').start,
       endLine: r('play_rtttl').end,
     },
     button_release_wait: {
       blockId: 'button_release_wait',
-      label: `répéter jusqu'à relâchement broche ${buttonPin}`,
-      category: 'Contrôle',
-      summary: 'Anti-rebond : attend que le bouton revienne à 0 avant de rejouer.',
+      label: tr(
+        `répéter jusqu'à relâchement broche ${buttonPin}`,
+        `repeat until pin ${buttonPin} released`
+      ),
+      category: catControl,
+      summary: tr(
+        'Anti-rebond : attend que le bouton revienne à 0 avant de rejouer.',
+        'Debounce: waits for the button to return to 0 before retriggering.'
+      ),
       startLine: r('button_release_wait').start,
       endLine: r('button_release_wait').end,
     },
     melody_poll_wait: {
       blockId: 'melody_poll_wait',
-      label: 'attendre 50 millisecondes',
-      category: 'Contrôle',
-      summary: 'Rafraîchit l’OLED et le potentiomètre ~20 fois par seconde.',
+      label: tr('attendre 50 millisecondes', 'wait 50 millisecs'),
+      category: catControl,
+      summary: tr(
+        'Rafraîchit l’OLED et le potentiomètre ~20 fois par seconde.',
+        'Refreshes the OLED and potentiometer ~20 times per second.'
+      ),
       startLine: r('melody_poll_wait').start,
       endLine: r('melody_poll_wait').end,
     },
@@ -632,7 +748,7 @@ export function generateNoelUbpProgram(config: NoelConfig): GeneratedNoelUbp {
     fullSource,
     sections: {
       main: {
-        title: 'module main (2 tâches)',
+        title: tr('module main (2 tâches)', 'module main (2 tasks)'),
         startLine: 1,
         endLine: mainLineCount,
         content: mainSource,

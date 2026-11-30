@@ -6,6 +6,8 @@ import { QliicBaseBlocksCanvas } from './QliicBaseBlocksCanvas';
 import { QliicBaseSimulator } from './QliicBaseSimulator';
 import { QliicBaseSmalltalkViewer } from './QliicBaseSmalltalkViewer';
 import { MontageStepsSection } from './MontageStepsSection';
+import { LanguageToggle } from './LanguageToggle';
+import { useLanguage } from '../contexts/LanguageContext';
 import qliicWiringImg from '../assets/images/esp32_qliic_base_9v_1796067023866.jpg';
 
 interface QliicBaseWorkspaceProps {
@@ -13,6 +15,7 @@ interface QliicBaseWorkspaceProps {
 }
 
 export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackToProjects }) => {
+  const { lang, isEn, t } = useLanguage();
   const [config, setConfig] = useState<QliicBaseConfig>(DEFAULT_QLIIC_CONFIG);
   const [selectedBlockId, setSelectedBlockId] = useState<QliicBlockId>('boot_oled_show');
 
@@ -38,7 +41,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
     potValueRef.current = potValue;
   }, [potValue]);
 
-  const ubp = useMemo(() => generateQliicBaseUbp(config), [config]);
+  const ubp = useMemo(() => generateQliicBaseUbp(config, lang), [config, lang]);
 
   // Boot countdown timer (30s)
   useEffect(() => {
@@ -172,7 +175,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
           </button>
 
           <nav
-            aria-label="Navigation projet qliic-base"
+            aria-label={t('Navigation projet qliic-base', 'qliic-base project navigation')}
             className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
           >
             <button
@@ -180,42 +183,43 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
               onClick={onBackToProjects}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Projets (12)
+              {t('Projets (12)', 'Projects (12)')}
             </button>
             <a
               href="#blocs-visuels"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Blocs visuels
+              {t('Blocs visuels', 'Visual blocks')}
             </a>
             <a
               href="#simulateur-qliic"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Simulateur
+              {t('Simulateur', 'Simulator')}
             </a>
             <a
               href="#code-smalltalk"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Code .ubp
+              {t('Code .ubp', '.ubp Code')}
             </a>
             <a
               href="#cablage-qliic"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Câblage
+              {t('Câblage', 'Wiring')}
             </a>
           </nav>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <LanguageToggle />
             <button
               type="button"
               onClick={handleDownloadUbp}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Télécharger qliic-base.ubp</span>
+              <span>{t('Télécharger qliic-base.ubp', 'Download qliic-base.ubp')}</span>
             </button>
           </div>
         </div>
@@ -231,7 +235,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
                 onClick={onBackToProjects}
                 className="font-sans font-semibold text-blue-700 hover:underline underline-offset-4"
               >
-                Projets
+                {t('Projets', 'Projects')}
               </button>
               <span aria-hidden="true">/</span>
               <span className="font-semibold text-slate-900">qliic-base</span>
@@ -249,24 +253,45 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
               className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900"
               style={{ textWrap: 'balance' }}
             >
-              qliic-base : QliiC + ID Bluetooth ({config.startupWaitSeconds} s), B{config.buttonPin}{' '}
-              pull-up, P{config.potPin} et clignotement LED
+              {t(
+                `qliic-base : QliiC + ID Bluetooth (${config.startupWaitSeconds} s), B${config.buttonPin} pull-up, P${config.potPin} et clignotement LED`,
+                `qliic-base: QliiC + Bluetooth ID (${config.startupWaitSeconds} s), B${config.buttonPin} pull-up, P${config.potPin} & LED Blink`
+              )}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
-              Au démarrage, affiche <span className="font-mono text-slate-800">QliiC</span> et
-              l’identifiant Bluetooth à 3 lettres pendant {config.startupWaitSeconds} secondes. En
-              continu, affiche <span className="font-mono text-slate-800">B{config.buttonPin}: 0</span>{' '}
-              ou <span className="font-mono text-slate-800">1</span> (broche {config.buttonPin} avec{' '}
-              <strong>pull-up interne</strong>, 1 = pressé) sur la ligne 1,{' '}
-              <span className="font-mono text-slate-800">P{config.potPin}: 0–1024</span> sur la
-              ligne 2, et fait clignoter la LED broche {config.ledPin} en millisecondes selon le
-              potentiomètre lorsque le bouton est pressé.
+              {isEn ? (
+                <>
+                  On startup, displays <span className="font-mono text-slate-800">QliiC</span> and
+                  the 3-letter Bluetooth identifier for {config.startupWaitSeconds} seconds.
+                  Continuously displays{' '}
+                  <span className="font-mono text-slate-800">B{config.buttonPin}: 0</span> or{' '}
+                  <span className="font-mono text-slate-800">1</span> (pin {config.buttonPin} with{' '}
+                  <strong>internal pull-up</strong>, 1 = pressed) on line 1,{' '}
+                  <span className="font-mono text-slate-800">P{config.potPin}: 0–1024</span> on line
+                  2, and blinks the LED on pin {config.ledPin} in milliseconds according to the
+                  potentiometer while the button is pressed.
+                </>
+              ) : (
+                <>
+                  Au démarrage, affiche <span className="font-mono text-slate-800">QliiC</span> et
+                  l’identifiant Bluetooth à 3 lettres pendant {config.startupWaitSeconds} secondes.
+                  En continu, affiche{' '}
+                  <span className="font-mono text-slate-800">B{config.buttonPin}: 0</span> ou{' '}
+                  <span className="font-mono text-slate-800">1</span> (broche {config.buttonPin}{' '}
+                  avec <strong>pull-up interne</strong>, 1 = pressé) sur la ligne 1,{' '}
+                  <span className="font-mono text-slate-800">P{config.potPin}: 0–1024</span> sur la
+                  ligne 2, et fait clignoter la LED broche {config.ledPin} en millisecondes selon le
+                  potentiomètre lorsque le bouton est pressé.
+                </>
+              )}
             </p>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <label className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
-              <span className="font-semibold text-slate-700">ID BLE (simu)</span>
+              <span className="font-semibold text-slate-700">
+                {t('ID BLE (simu)', 'BLE ID (sim)')}
+              </span>
               <input
                 type="text"
                 maxLength={3}
@@ -283,7 +308,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
 
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
-                Démarrage
+                {t('Démarrage', 'Startup')}
               </span>
               <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
                 {[30, 5].map((sec) => (
@@ -307,7 +332,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
             </div>
 
             <label className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
-              <span className="font-semibold text-slate-700">Bouton</span>
+              <span className="font-semibold text-slate-700">{t('Bouton', 'Button')}</span>
               <input
                 type="number"
                 min={0}
@@ -412,29 +437,54 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
             <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-video">
               <img
                 src={qliicWiringImg}
-                alt={`Montage ESP32 qliic-base sur breadboard alimenté par pile 9 V, relié par câbles Dupont au bouton Pin ${config.buttonPin} (pull-up), au potentiomètre Pin ${config.potPin}, à la LED Pin ${config.ledPin} et à l’écran OLED I2C ${config.oledAddress}`}
+                alt={t(
+                  `Montage ESP32 qliic-base sur breadboard alimenté par pile 9 V, relié par câbles Dupont au bouton Pin ${config.buttonPin} (pull-up), au potentiomètre Pin ${config.potPin}, à la LED Pin ${config.ledPin} et à l’écran OLED I2C ${config.oledAddress}`,
+                  `ESP32 qliic-base mounted on a breadboard powered by a 9V battery, wired via Dupont cables to button Pin ${config.buttonPin} (pull-up), potentiometer Pin ${config.potPin}, LED Pin ${config.ledPin}, and I2C OLED display ${config.oledAddress}`
+                )}
                 className="w-full h-full object-cover"
               />
             </div>
             <figcaption className="text-xs text-slate-500 leading-relaxed">
-              Montage ESP32 <span className="font-mono text-slate-700">qliic-base</span> branché sur
-              breadboard avec alimentation par{' '}
-              <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont : bouton
-              poussoir vers GND avec pull-up interne (GPIO {config.buttonPin}), potentiomètre (GPIO{' '}
-              {config.potPin}), LED avec résistance 220 Ω (GPIO {config.ledPin}) et écran OLED I2C (
-              {config.oledAddress}, SDA 21 / SCL 22).
+              {isEn ? (
+                <>
+                  ESP32 <span className="font-mono text-slate-700">qliic-base</span> mounted on a
+                  breadboard powered by a{' '}
+                  <span className="font-mono text-slate-700">9V battery</span> with Dupont wires:
+                  push button to GND with internal pull-up (GPIO {config.buttonPin}), potentiometer
+                  (GPIO {config.potPin}), LED with 220 Ω resistor (GPIO {config.ledPin}), and I2C
+                  OLED display ({config.oledAddress}, SDA 21 / SCL 22).
+                </>
+              ) : (
+                <>
+                  Montage ESP32 <span className="font-mono text-slate-700">qliic-base</span> branché
+                  sur breadboard avec alimentation par{' '}
+                  <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont :
+                  bouton poussoir vers GND avec pull-up interne (GPIO {config.buttonPin}),
+                  potentiomètre (GPIO {config.potPin}), LED avec résistance 220 Ω (GPIO{' '}
+                  {config.ledPin}) et écran OLED I2C ({config.oledAddress}, SDA 21 / SCL 22).
+                </>
+              )}
             </figcaption>
           </figure>
 
           <div className="lg:col-span-6 space-y-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                Montage &amp; câblage matériel (ESP32)
+                {t('Montage & câblage matériel (ESP32)', 'Hardware Assembly & Wiring (ESP32)')}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Brochage Dupont configuré pour le projet{' '}
-                <span className="font-mono">qliic-base</span> (avec pull-up interne sur B
-                {config.buttonPin}).
+                {isEn ? (
+                  <>
+                    Configured Dupont pinout for <span className="font-mono">qliic-base</span>{' '}
+                    (with internal pull-up on B{config.buttonPin}).
+                  </>
+                ) : (
+                  <>
+                    Brochage Dupont configuré pour le projet{' '}
+                    <span className="font-mono">qliic-base</span> (avec pull-up interne sur B
+                    {config.buttonPin}).
+                  </>
+                )}
               </p>
             </div>
 
@@ -442,48 +492,57 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-3 font-semibold">Composant</th>
-                    <th className="py-2 pr-3 font-semibold">Broche</th>
-                    <th className="py-2 font-semibold">Rôle</th>
+                    <th className="py-2 pr-3 font-semibold">{t('Composant', 'Component')}</th>
+                    <th className="py-2 pr-3 font-semibold">{t('Broche', 'Pin')}</th>
+                    <th className="py-2 font-semibold">{t('Rôle', 'Role')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
                   <tr>
                     <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                      Bouton poussoir
+                      {t('Bouton poussoir', 'Push button')}
                     </td>
                     <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                       GPIO {config.buttonPin}
                     </td>
                     <td className="py-2.5 font-sans text-slate-600">
-                      Pull-up interne vers GND (actif bas → B{config.buttonPin}: 1)
+                      {t(
+                        `Pull-up interne vers GND (actif bas → B${config.buttonPin}: 1)`,
+                        `Internal pull-up to GND (active-low → B${config.buttonPin}: 1)`
+                      )}
                     </td>
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                      Potentiomètre
+                      {t('Potentiomètre', 'Potentiometer')}
                     </td>
                     <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                       GPIO {config.potPin}
                     </td>
                     <td className="py-2.5 font-sans text-slate-600">
-                      Entrée analogique P{config.potPin} (0–1024 ms)
+                      {t(
+                        `Entrée analogique P${config.potPin} (0–1024 ms)`,
+                        `Analog input P${config.potPin} (0–1024 ms)`
+                      )}
                     </td>
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                      LED (résistance 220 Ω)
+                      {t('LED (résistance 220 Ω)', 'LED (220 Ω resistor)')}
                     </td>
                     <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                       GPIO {config.ledPin}
                     </td>
                     <td className="py-2.5 font-sans text-slate-600">
-                      Allumée / clignote (ms = P{config.potPin}) si B{config.buttonPin} = 1
+                      {t(
+                        `Allumée / clignote (ms = P${config.potPin}) si B${config.buttonPin} = 1`,
+                        `Lit / blinks (ms = P${config.potPin}) when B${config.buttonPin} = 1`
+                      )}
                     </td>
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                      Écran OLED SSD1306
+                      {t('Écran OLED SSD1306', 'SSD1306 OLED Display')}
                     </td>
                     <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                       I2C ({config.oledAddress})
@@ -505,15 +564,17 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-[1380px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <span>
-            Projet qliic-base · QliiC + ID BLE ({config.startupWaitSeconds} s) · B{config.buttonPin}{' '}
-            pull-up · P{config.potPin} · LED Pin {config.ledPin}
+            {t(
+              `Projet qliic-base · QliiC + ID BLE (${config.startupWaitSeconds} s) · B${config.buttonPin} pull-up · P${config.potPin} · LED Pin ${config.ledPin}`,
+              `Project qliic-base · QliiC + BLE ID (${config.startupWaitSeconds} s) · B${config.buttonPin} pull-up · P${config.potPin} · LED Pin ${config.ledPin}`
+            )}
           </span>
           <button
             type="button"
             onClick={handleDownloadUbp}
             className="font-semibold text-slate-700 hover:text-slate-900 underline-offset-4 hover:underline"
           >
-            Télécharger {ubp.fileName}
+            {t(`Télécharger ${ubp.fileName}`, `Download ${ubp.fileName}`)}
           </button>
         </div>
       </footer>

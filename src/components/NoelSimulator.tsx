@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { NoelConfig, NoelSong, ParsedRtttlNote } from '../types/noel';
 import { NOEL_SONGS } from '../lib/rtttl';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface NoelSimulatorProps {
   config: NoelConfig;
@@ -107,9 +108,21 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
   onStopMelody,
   onToggleAudio,
 }) => {
+  const { isEn, t } = useLanguage();
   const oledCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const btnDigit = isButtonPressed ? 1 : 0;
   const potDigit = selectedSong.id;
+
+  const getSongTitle = (song: NoelSong) =>
+    isEn
+      ? song.id === 1
+        ? 'Jingle Bells'
+        : song.id === 2
+        ? 'Silent Night'
+        : 'We Wish You a Merry Christmas'
+      : song.title;
+
+  const selectedSongTitle = getSongTitle(selectedSong);
 
   useEffect(() => {
     const canvas = oledCanvasRef.current;
@@ -169,11 +182,11 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Simulateur matériel noel
+            {t('Simulateur matériel noel', 'noel Hardware Simulator')}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             RGB {config.ledCount} LED (Pin {config.ledPin}) · OLED ({config.oledAddress}) · Pot.{' '}
-            {config.potPin} · Bouton {config.buttonPin} · Buzzer {config.buzzerPin}
+            {config.potPin} · {t('Bouton', 'Button')} {config.buttonPin} · Buzzer {config.buzzerPin}
           </p>
         </div>
 
@@ -185,10 +198,10 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
               ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
               : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
           }`}
-          title="Activer ou couper le son du buzzer"
+          title={t('Activer ou couper le son du buzzer', 'Enable or mute buzzer sound')}
         >
           {isAudioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-          <span>{isAudioEnabled ? 'Audio actif' : 'Muet'}</span>
+          <span>{isAudioEnabled ? t('Audio actif', 'Audio on') : t('Muet', 'Muted')}</span>
         </button>
       </div>
 
@@ -197,7 +210,10 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
         <div className="rounded-xl border border-slate-200 bg-slate-950 text-slate-100 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-white">
-              Écran OLED I2C 128×64 ({config.oledAddress})
+              {t(
+                `Écran OLED I2C 128×64 (${config.oledAddress})`,
+                `I2C OLED Display 128×64 (${config.oledAddress})`
+              )}
             </span>
             <span className="font-mono tabular-nums text-sky-300">
               L1: b: {btnDigit} · L2: p: {potDigit}
@@ -211,25 +227,42 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                 width={256}
                 height={128}
                 className="w-[212px] h-[106px] rounded-xs block"
-                aria-label={`Écran OLED affichant b: ${btnDigit} sur la première ligne et p: ${potDigit} sur la deuxième ligne`}
+                aria-label={t(
+                  `Écran OLED affichant b: ${btnDigit} sur la première ligne et p: ${potDigit} sur la deuxième ligne`,
+                  `OLED display showing b: ${btnDigit} on line 1 and p: ${potDigit} on line 2`
+                )}
               />
             </div>
 
             <div className="flex-1 w-full space-y-2 text-xs">
               <div className="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 flex items-center justify-between font-mono tabular-nums">
-                <span className="text-slate-400">Ligne 1 (Bouton {config.buttonPin})</span>
+                <span className="text-slate-400">
+                  {t(`Ligne 1 (Bouton ${config.buttonPin})`, `Line 1 (Button ${config.buttonPin})`)}
+                </span>
                 <span className={btnDigit === 1 ? 'text-amber-300 font-bold' : 'text-sky-300 font-bold'}>
                   b: {btnDigit}
                 </span>
               </div>
               <div className="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 flex items-center justify-between font-mono tabular-nums">
-                <span className="text-slate-400">Ligne 2 (Pot. {config.potPin})</span>
+                <span className="text-slate-400">
+                  {t(`Ligne 2 (Pot. ${config.potPin})`, `Line 2 (Pot. ${config.potPin})`)}
+                </span>
                 <span className="text-sky-300 font-bold">p: {potDigit}</span>
               </div>
               <p className="text-[11px] text-slate-400 leading-snug">
-                Maintenez le bouton Pin {config.buttonPin} pour voir{' '}
-                <span className="font-mono text-amber-300">b: 1</span>, tournez le potentiomètre
-                pour basculer <span className="font-mono text-sky-300">p: 1 / 2 / 3</span>.
+                {isEn ? (
+                  <>
+                    Hold button Pin {config.buttonPin} to see{' '}
+                    <span className="font-mono text-amber-300">b: 1</span>, turn the potentiometer
+                    to switch <span className="font-mono text-sky-300">p: 1 / 2 / 3</span>.
+                  </>
+                ) : (
+                  <>
+                    Maintenez le bouton Pin {config.buttonPin} pour voir{' '}
+                    <span className="font-mono text-amber-300">b: 1</span>, tournez le potentiomètre
+                    pour basculer <span className="font-mono text-sky-300">p: 1 / 2 / 3</span>.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -239,10 +272,13 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
         <div className="rounded-xl border border-slate-200 bg-slate-950 text-slate-100 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-white">
-              Tâche 1 · Anneau RGB {config.ledCount} LED (Pin {config.ledPin})
+              {t(
+                `Tâche 1 · Anneau RGB ${config.ledCount} LED (Pin ${config.ledPin})`,
+                `Task 1 · ${config.ledCount}-LED RGB Ring (Pin ${config.ledPin})`
+              )}
             </span>
             <span className="font-mono tabular-nums text-slate-400">
-              Décalages : {shiftCount} · LED :{' '}
+              {t('Décalages :', 'Shifts:')} {shiftCount} · LED:{' '}
               {activeLedIndices.length > 0 ? `#${activeLedIndices.join(', #')}` : '—'}
             </span>
           </div>
@@ -254,7 +290,10 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                 viewBox="0 0 200 200"
                 className="w-40 h-40"
                 role="img"
-                aria-label={`Anneau de ${config.ledCount} LED RGB`}
+                aria-label={t(
+                  `Anneau de ${config.ledCount} LED RGB`,
+                  `${config.ledCount}-LED RGB ring`
+                )}
               >
                 <defs>
                   <filter id="led-glow" x="-60%" y="-60%" width="220%" height="220%">
@@ -354,7 +393,7 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
             <div className="flex-1 w-full space-y-3">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 tabular-nums">
-                  <span>Prochain décalage</span>
+                  <span>{t('Prochain décalage', 'Next shift')}</span>
                   <span>{(shiftRemainingMs / 1000).toFixed(1)} s</span>
                 </div>
                 <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
@@ -374,12 +413,12 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                   {isLedRunning ? (
                     <>
                       <Pause className="w-3.5 h-3.5" />
-                      <span>Pause</span>
+                      <span>{t('Pause', 'Pause')}</span>
                     </>
                   ) : (
                     <>
                       <Play className="w-3.5 h-3.5" />
-                      <span>Démarrer</span>
+                      <span>{t('Démarrer', 'Start')}</span>
                     </>
                   )}
                 </button>
@@ -390,7 +429,7 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-100 hover:bg-slate-700 border border-slate-700 transition-colors whitespace-nowrap shrink-0"
                 >
                   <SkipForward className="w-3.5 h-3.5" />
-                  <span>Décaler +1</span>
+                  <span>{t('Décaler +1', 'Shift +1')}</span>
                 </button>
 
                 <button
@@ -399,21 +438,23 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-100 hover:bg-slate-700 border border-slate-700 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Shuffle className="w-3.5 h-3.5" />
-                  <span>Couleur</span>
+                  <span>{t('Couleur', 'Color')}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onReset}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition-colors whitespace-nowrap shrink-0"
-                  title="Réinitialiser"
+                  title={t('Réinitialiser', 'Reset')}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-slate-400">Vitesse simulation</span>
+                <span className="text-[11px] text-slate-400">
+                  {t('Vitesse simulation', 'Simulation speed')}
+                </span>
                 <div className="inline-flex items-center p-0.5 bg-slate-900 border border-slate-800 rounded-lg">
                   {[1, 2, 4].map((spd) => (
                     <button
@@ -439,7 +480,10 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-900">
-              Tâche 2 · Potentiomètre (Pin {config.potPin}) → p: {potDigit}
+              {t(
+                `Tâche 2 · Potentiomètre (Pin ${config.potPin}) → p: ${potDigit}`,
+                `Task 2 · Potentiometer (Pin ${config.potPin}) → p: ${potDigit}`
+              )}
             </span>
             <span className="text-xs font-mono tabular-nums text-slate-600">
               ADC {potValue} / 1023 · {voltage} V
@@ -451,7 +495,7 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
               viewBox="0 0 72 72"
               className="w-14 h-14 shrink-0"
               role="img"
-              aria-label={`Potentiomètre à ${potValue}`}
+              aria-label={t(`Potentiomètre à ${potValue}`, `Potentiometer at ${potValue}`)}
             >
               <circle cx="36" cy="36" r="30" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
               <circle cx="36" cy="36" r="21" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
@@ -471,7 +515,10 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
 
             <div className="flex-1 space-y-1.5">
               <label htmlFor="pot-slider" className="sr-only">
-                Valeur du potentiomètre broche {config.potPin}
+                {t(
+                  `Valeur du potentiomètre broche ${config.potPin}`,
+                  `Potentiometer value on pin ${config.potPin}`
+                )}
               </label>
               <input
                 id="pot-slider"
@@ -515,7 +562,7 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                     </span>
                   </div>
                   <div className="text-xs font-semibold text-slate-900 mt-0.5 truncate">
-                    {song.title}
+                    {getSongTitle(song)}
                   </div>
                 </button>
               );
@@ -528,11 +575,14 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-xs font-bold text-slate-900">
-                Bouton (Pin {config.buttonPin} · b: {btnDigit}) &amp; Buzzer (Pin {config.buzzerPin})
+                {t(
+                  `Bouton (Pin ${config.buttonPin} · b: ${btnDigit}) & Buzzer (Pin ${config.buzzerPin})`,
+                  `Button (Pin ${config.buttonPin} · b: ${btnDigit}) & Buzzer (Pin ${config.buzzerPin})`
+                )}
               </div>
               <div className="text-xs text-slate-500 mt-0.5">
-                Chant prêt :{' '}
-                <span className="font-semibold text-slate-800">{selectedSong.title}</span>
+                {t('Chant prêt :', 'Selected carol:')}{' '}
+                <span className="font-semibold text-slate-800">{selectedSongTitle}</span>
               </div>
             </div>
 
@@ -561,7 +611,12 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                 }`}
               >
                 <Music className="w-3.5 h-3.5" />
-                <span>Bouton Pin {config.buttonPin} (b: {btnDigit})</span>
+                <span>
+                  {t(
+                    `Bouton Pin ${config.buttonPin} (b: ${btnDigit})`,
+                    `Button Pin ${config.buttonPin} (b: ${btnDigit})`
+                  )}
+                </span>
               </button>
 
               {isPlayingMelody && (
@@ -580,13 +635,15 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
           <div className="rounded-lg bg-slate-900 text-slate-100 px-3.5 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
               <span className="text-slate-300">
-                {isPlayingMelody ? `Lecture : ${selectedSong.title}` : 'Buzzer prêt (en attente)'}
+                {isPlayingMelody
+                  ? t(`Lecture : ${selectedSongTitle}`, `Playing: ${selectedSongTitle}`)
+                  : t('Buzzer prêt (en attente)', 'Buzzer ready (idle)')}
               </span>
               <span className={isPlayingMelody ? 'text-violet-300 font-semibold' : 'text-slate-500'}>
                 {isPlayingMelody && currentNote
                   ? currentNote.freqHz > 0
                     ? `${currentNote.label} · ${currentNote.freqHz} Hz`
-                    : 'Pause'
+                    : t('Pause', 'Rest')
                   : '0 Hz'}
               </span>
             </div>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 import { BlockId, GeneratedUbp, UbpModuleKey } from '../types/microblocks';
 
 interface SmalltalkViewerProps {
@@ -105,6 +106,7 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
   activeBlockId = null,
   onDownload,
 }) => {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<UbpModuleKey>('all');
   const [copied, setCopied] = useState(false);
 
@@ -147,7 +149,7 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
   };
 
   const tabs: Array<{ id: UbpModuleKey; label: string }> = [
-    { id: 'all', label: `Complet (${ubp.totalLines} L)` },
+    { id: 'all', label: `${t('Complet', 'Full')} (${ubp.totalLines} L)` },
     { id: 'main', label: 'main' },
     { id: 'dht20', label: 'DHT20' },
     { id: 'oled', label: 'OLED Graphics' },
@@ -164,10 +166,13 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Fichier Smalltalk ({ubp.fileName})
+            {t('Fichier Smalltalk', 'Smalltalk File')} ({ubp.fileName})
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Format GP / Smalltalk MicroBlocks prêt à importer · 5 modules inclus
+            {t(
+              'Format GP / Smalltalk MicroBlocks prêt à importer · 5 modules inclus',
+              'Import-ready MicroBlocks GP / Smalltalk format · 5 modules included'
+            )}
           </p>
         </div>
 
@@ -180,12 +185,12 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
             {copied ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Copié</span>
+                <span>{t('Copié', 'Copied')}</span>
               </>
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5" />
-                <span>Copier</span>
+                <span>{t('Copier', 'Copy')}</span>
               </>
             )}
           </button>
@@ -196,7 +201,7 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Télécharger .ubp</span>
+            <span>{t('Télécharger .ubp', 'Download .ubp')}</span>
           </button>
         </div>
       </div>
@@ -205,7 +210,7 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
       <div className="px-5 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
         <div
           role="tablist"
-          aria-label="Modules Smalltalk"
+          aria-label={t('Modules Smalltalk', 'Smalltalk modules')}
           className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 rounded-lg"
         >
           {tabs.map((tab) => (

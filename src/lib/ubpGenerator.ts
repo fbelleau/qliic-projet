@@ -150,7 +150,12 @@ function escapeSmalltalkString(input: string): string {
   return input.replace(/'/g, "''");
 }
 
-export function generateUbpProgram(config: ProgramConfig): GeneratedUbp {
+export function generateUbpProgram(
+  config: ProgramConfig,
+  lang: 'fr' | 'en' = 'fr'
+): GeneratedUbp {
+  const isEn = lang === 'en';
+  const tr = (fr: string, en: string) => (isEn ? en : fr);
   const intervalSec = Math.max(1, Math.round(config.intervalSeconds));
   const graphIntervalMs = Math.max(1, Math.round(config.graphIntervalSeconds)) * 1000;
   const logIntervalMin = Math.max(1, Math.round(config.logIntervalMinutes));
@@ -580,168 +585,265 @@ export function generateUbpProgram(config: ProgramConfig): GeneratedUbp {
     };
   };
 
+  const catControl = tr('Contrôle', 'Control');
+  const catDht = tr('Capteur DHT20', 'DHT20 Sensor');
+  const catOled = tr('Écran OLED', 'OLED Display');
+  const catVars = tr('Variables', 'Variables');
+  const catPins = tr('Broches / Entrées', 'Pins / Inputs');
+  const catBle = tr('Bluetooth BLE', 'Bluetooth BLE');
+
   const blockMappings: Record<BlockId, BlockLineMapping> = {
     when_started: makeMapping(
       'when_started',
-      'au démarrage (OLED)',
-      'Contrôle',
-      'Démarre automatiquement la boucle d’affichage OLED à la mise sous tension.'
+      tr('au démarrage (OLED)', 'when started (OLED)'),
+      catControl,
+      tr(
+        'Démarre automatiquement la boucle d’affichage OLED à la mise sous tension.',
+        'Automatically starts the OLED display loop at power-up.'
+      )
     ),
     dht20_init: makeMapping(
       'dht20_init',
-      'initialiser DHT20',
-      'Capteur DHT20',
-      'Vérifie le registre d’état (0x71) et calibre le capteur DHT20 à l’adresse I2C 0x38.'
+      tr('initialiser DHT20', 'init DHT20'),
+      catDht,
+      tr(
+        'Vérifie le registre d’état (0x71) et calibre le capteur DHT20 à l’adresse I2C 0x38.',
+        'Checks status register (0x71) and calibrates the DHT20 sensor at I2C address 0x38.'
+      )
     ),
     oled_init: makeMapping(
       'oled_init',
-      `initialiser OLED (${config.oledAddress}), historique & journal`,
-      'Écran OLED',
-      `Initialise le SSD1306 (${config.oledResolution}) et crée les listes historique (courbe 1 s) et journal (archive ${logIntervalMin} min).`
+      tr(
+        `initialiser OLED (${config.oledAddress}), historique & journal`,
+        `init OLED (${config.oledAddress}), history & log`
+      ),
+      catOled,
+      tr(
+        `Initialise le SSD1306 (${config.oledResolution}) et crée les listes historique (courbe 1 s) et journal (archive ${logIntervalMin} min).`,
+        `Initializes the SSD1306 (${config.oledResolution}) and creates the history (1 s graph) and log (${logIntervalMin} min archive) lists.`
+      )
     ),
     forever_loop: makeMapping(
       'forever_loop',
-      'répéter indéfiniment',
-      'Contrôle',
-      'Boucle principale d’affichage OLED.'
+      tr('répéter indéfiniment', 'forever'),
+      catControl,
+      tr('Boucle principale d’affichage OLED.', 'Main OLED display loop.')
     ),
     check_button: makeMapping(
       'check_button',
-      `si broche numérique ${pin}`,
-      'Broches / Entrées',
-      `Lit le bouton sur la broche ${pin} (digitalReadOp ${pin}) : graphique 1 s si pressé, sinon affichage texte ${intervalSec} s.`
+      tr(`si broche numérique ${pin}`, `if digital pin ${pin}`),
+      catPins,
+      tr(
+        `Lit le bouton sur la broche ${pin} (digitalReadOp ${pin}) : graphique 1 s si pressé, sinon affichage texte ${intervalSec} s.`,
+        `Reads the button on pin ${pin} (digitalReadOp ${pin}): 1 s graph when pressed, otherwise ${intervalSec} s text display.`
+      )
     ),
     graph_read: makeMapping(
       'graph_read',
-      `lire température DHT20 (°${config.unit})`,
-      'Capteur DHT20',
-      'Mesure instantanée sur le bus I2C pour la courbe de variation chaque seconde.'
+      tr(`lire température DHT20 (°${config.unit})`, `read DHT20 temperature (°${config.unit})`),
+      catDht,
+      tr(
+        'Mesure instantanée sur le bus I2C pour la courbe de variation chaque seconde.',
+        'Instant I2C bus reading for the 1-second variation curve.'
+      )
     ),
     graph_push: makeMapping(
       'graph_push',
-      'ajouter temp_x10 à historique (max 40)',
-      'Variables',
-      'Ajoute la dernière température dans la fenêtre glissante du graphique OLED.'
+      tr('ajouter temp_x10 à historique (max 40)', 'add temp_x10 to history (max 40)'),
+      catVars,
+      tr(
+        'Ajoute la dernière température dans la fenêtre glissante du graphique OLED.',
+        'Appends the latest temperature to the OLED graph sliding window.'
+      )
     ),
     graph_draw: makeMapping(
       'graph_draw',
-      'tracer graphique sur OLED + afficher tampon',
-      'Écran OLED',
-      'Efface le tampon, affiche l’en-tête GRAPH et trace la courbe avec OLEDDrawGraph.'
+      tr('tracer graphique sur OLED + afficher tampon', 'draw graph on OLED + show buffer'),
+      catOled,
+      tr(
+        'Efface le tampon, affiche l’en-tête GRAPH et trace la courbe avec OLEDDrawGraph.',
+        'Clears the buffer, writes the GRAPH header, and plots the curve with OLEDDrawGraph.'
+      )
     ),
     graph_wait: makeMapping(
       'graph_wait',
-      `attendre ${graphIntervalMs} ms (1 s)`,
-      'Contrôle',
-      'Cadence le graphique de variation exactement chaque seconde.'
+      tr(`attendre ${graphIntervalMs} ms (1 s)`, `wait ${graphIntervalMs} ms (1 s)`),
+      catControl,
+      tr(
+        'Cadence le graphique de variation exactement chaque seconde.',
+        'Paces the live variation graph at exactly one sample per second.'
+      )
     ),
     read_temp: makeMapping(
       'read_temp',
-      `lire température DHT20 (°${config.unit})`,
-      'Capteur DHT20',
-      'Envoie la commande 0xAC 0x33 0x00, lit la trame 20 bits I2C et formate la température.'
+      tr(`lire température DHT20 (°${config.unit})`, `read DHT20 temperature (°${config.unit})`),
+      catDht,
+      tr(
+        'Envoie la commande 0xAC 0x33 0x00, lit la trame 20 bits I2C et formate la température.',
+        'Sends 0xAC 0x33 0x00, reads the 20-bit I2C frame, and formats the temperature.'
+      )
     ),
     read_hum: makeMapping(
       'read_hum',
-      'lire humidité DHT20 (%)',
-      'Capteur DHT20',
-      'Calcule le pourcentage d’humidité relative depuis la dernière lecture I2C.'
+      tr('lire humidité DHT20 (%)', 'read DHT20 humidity (%)'),
+      catDht,
+      tr(
+        'Calcule le pourcentage d’humidité relative depuis la dernière lecture I2C.',
+        'Computes the relative humidity percentage from the latest I2C reading.'
+      )
     ),
     oled_clear: makeMapping(
       'oled_clear',
-      'effacer écran OLED',
-      'Écran OLED',
-      'Remet le tampon graphique mémoire à zéro.'
+      tr('effacer écran OLED', 'clear OLED display'),
+      catOled,
+      tr('Remet le tampon graphique mémoire à zéro.', 'Resets the graphics memory buffer to zero.')
     ),
     oled_header: makeMapping(
       'oled_header',
-      `écrire en-tête « ${config.headerTitle || 'TEMP DHT20'} »`,
-      'Écran OLED',
-      'Écrit le titre sur la ligne supérieure (x=0, y=0) de l’OLED.'
+      tr(
+        `écrire en-tête « ${config.headerTitle || 'TEMP DHT20'} »`,
+        `write header "${config.headerTitle || 'TEMP DHT20'}"`
+      ),
+      catOled,
+      tr(
+        'Écrit le titre sur la ligne supérieure (x=0, y=0) de l’OLED.',
+        'Writes the title on the top line (x=0, y=0) of the OLED.'
+      )
     ),
     oled_temp: makeMapping(
       'oled_temp',
-      'écrire température formatée',
-      'Écran OLED',
-      `Concatène « Temp: », la température formatée et « °${config.unit} ».`
+      tr('écrire température formatée', 'write formatted temperature'),
+      catOled,
+      tr(
+        `Concatène « Temp: », la température formatée et « °${config.unit} ».`,
+        `Joins "Temp: ", the formatted temperature, and "°${config.unit}".`
+      )
     ),
     oled_hum: makeMapping(
       'oled_hum',
-      'écrire humidité (%)',
-      'Écran OLED',
-      'Affiche le taux d’humidité relative sur la ligne suivante.'
+      tr('écrire humidité (%)', 'write humidity (%)'),
+      catOled,
+      tr(
+        'Affiche le taux d’humidité relative sur la ligne suivante.',
+        'Displays the relative humidity reading on the next line.'
+      )
     ),
     oled_show: makeMapping(
       'oled_show',
-      'afficher tampon OLED',
-      'Écran OLED',
-      'Transfère le tampon mémoire vers l’OLED via I2C.'
+      tr('afficher tampon OLED', 'show OLED buffer'),
+      catOled,
+      tr(
+        'Transfère le tampon mémoire vers l’OLED via I2C.',
+        'Transfers the memory buffer to the OLED over I2C.'
+      )
     ),
     wait_interval: makeMapping(
       'wait_interval',
-      `attendre ${intervalSec} s (ou appui broche ${pin})`,
-      'Contrôle',
-      `Attend ${intervalSec} s par pas de 1 s afin de basculer immédiatement sur le graphique lors d’un appui broche ${pin}.`
+      tr(
+        `attendre ${intervalSec} s (ou appui broche ${pin})`,
+        `wait ${intervalSec} s (or pin ${pin} press)`
+      ),
+      catControl,
+      tr(
+        `Attend ${intervalSec} s par pas de 1 s afin de basculer immédiatement sur le graphique lors d’un appui broche ${pin}.`,
+        `Waits ${intervalSec} s in 1 s steps to switch immediately to graph mode if pin ${pin} is pressed.`
+      )
     ),
     log_started: makeMapping(
       'log_started',
-      `au démarrage (Journal ${logIntervalMin} min)`,
-      'Contrôle',
-      'Tâche parallèle dédiée à l’enregistrement horodaté de la température et de l’humidité.'
+      tr(`au démarrage (Journal ${logIntervalMin} min)`, `when started (Log ${logIntervalMin} min)`),
+      catControl,
+      tr(
+        'Tâche parallèle dédiée à l’enregistrement horodaté de la température et de l’humidité.',
+        'Parallel task dedicated to timestamped temperature and humidity logging.'
+      )
     ),
     log_loop: makeMapping(
       'log_loop',
-      'répéter indéfiniment (enregistrement)',
-      'Contrôle',
-      `Boucle parallèle indépendante exécutée toutes les ${logIntervalMin} minutes.`
+      tr('répéter indéfiniment (enregistrement)', 'forever (logging)'),
+      catControl,
+      tr(
+        `Boucle parallèle indépendante exécutée toutes les ${logIntervalMin} minutes.`,
+        `Independent parallel loop running every ${logIntervalMin} minutes.`
+      )
     ),
     log_capture: makeMapping(
       'log_capture',
-      'lire timestamp (millisOp / 1000), temp et hum',
-      'Capteur DHT20',
-      'Capture l’horodatage en secondes depuis le démarrage avec la température et l’humidité DHT20.'
+      tr(
+        'lire timestamp (millisOp / 1000), temp et hum',
+        'read timestamp (millisOp / 1000), temp & hum'
+      ),
+      catDht,
+      tr(
+        'Capture l’horodatage en secondes depuis le démarrage avec la température et l’humidité DHT20.',
+        'Captures the uptime timestamp in seconds along with DHT20 temperature and humidity.'
+      )
     ),
     log_append: makeMapping(
       'log_append',
-      'ajouter ligne CSV à journal (max 288)',
-      'Variables',
-      'Formate « timestamp_s,temp,hum » via ble_format_record et l’ajoute à la liste journal (24 h max).'
+      tr('ajouter ligne CSV à journal (max 288)', 'append CSV line to log (max 288)'),
+      catVars,
+      tr(
+        'Formate « timestamp_s,temp,hum » via ble_format_record et l’ajoute à la liste journal (24 h max).',
+        'Formats "timestamp_s,temp,hum" via ble_format_record and appends it to the log list (24 h max).'
+      )
     ),
     log_wait: makeMapping(
       'log_wait',
-      `attendre ${logIntervalMs.toLocaleString('fr-FR')} ms (${logIntervalMin} min)`,
-      'Contrôle',
-      `Met en pause la tâche d’enregistrement exactement ${logIntervalMin} minutes entre deux archives.`
+      tr(
+        `attendre ${logIntervalMs.toLocaleString('fr-FR')} ms (${logIntervalMin} min)`,
+        `wait ${logIntervalMs.toLocaleString('en-US')} ms (${logIntervalMin} min)`
+      ),
+      catControl,
+      tr(
+        `Met en pause la tâche d’enregistrement exactement ${logIntervalMin} minutes entre deux archives.`,
+        `Pauses the logging task for exactly ${logIntervalMin} minutes between records.`
+      )
     ),
     ble_when_download: makeMapping(
       'ble_when_download',
-      "quand je reçois « download » (Bluetooth)",
-      'Bluetooth BLE',
-      "Bloc chapeau déclenché dès la réception du message Bluetooth BLE « download »."
+      tr('quand je reçois « download » (Bluetooth)', 'when I receive "download" (Bluetooth)'),
+      catBle,
+      tr(
+        'Bloc chapeau déclenché dès la réception du message Bluetooth BLE « download ».',
+        'Hat block triggered as soon as the "download" Bluetooth BLE message is received.'
+      )
     ),
     ble_send_header: makeMapping(
       'ble_send_header',
-      `BLE envoyer en-tête « ${csvHeader} »`,
-      'Bluetooth BLE',
-      'Envoie la ligne d’en-tête CSV en début de transfert Bluetooth.'
+      tr(`BLE envoyer en-tête « ${csvHeader} »`, `BLE send header "${csvHeader}"`),
+      catBle,
+      tr(
+        'Envoie la ligne d’en-tête CSV en début de transfert Bluetooth.',
+        'Sends the CSV header row at the start of the Bluetooth transfer.'
+      )
     ),
     ble_for_each: makeMapping(
       'ble_for_each',
-      'pour chaque entree dans journal',
-      'Contrôle',
-      'Parcourt séquentiellement tous les enregistrements stockés dans la liste journal.'
+      tr('pour chaque entree dans journal', 'for each entry in log'),
+      catControl,
+      tr(
+        'Parcourt séquentiellement tous les enregistrements stockés dans la liste journal.',
+        'Iterates sequentially over every record stored in the log list.'
+      )
     ),
     ble_send_line: makeMapping(
       'ble_send_line',
-      'BLE envoyer ligne entree (1 ligne à la fois)',
-      'Bluetooth BLE',
-      'Transfère chaque enregistrement CSV un par un sur Bluetooth (sendBroadcast + pause 50 ms).'
+      tr('BLE envoyer ligne entree (1 ligne à la fois)', 'BLE send entry line (1 line at a time)'),
+      catBle,
+      tr(
+        'Transfère chaque enregistrement CSV un par un sur Bluetooth (sendBroadcast + pause 50 ms).',
+        'Transfers each CSV record one by one over Bluetooth (sendBroadcast + 50 ms pause).'
+      )
     ),
     ble_send_end: makeMapping(
       'ble_send_end',
-      "BLE envoyer « END »",
-      'Bluetooth BLE',
-      'Envoie le marqueur de fin de transmission une fois toute la liste transférée.'
+      tr('BLE envoyer « END »', 'BLE send "END"'),
+      catBle,
+      tr(
+        'Envoie le marqueur de fin de transmission une fois toute la liste transférée.',
+        'Sends the end-of-transmission marker once the full list has been transferred.'
+      )
     ),
   };
 

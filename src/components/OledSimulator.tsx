@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { BlockId, OledPhosphor, ProgramConfig } from '../types/microblocks';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface OledSimulatorProps {
   config: ProgramConfig;
@@ -225,6 +226,7 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
   onSpeedChange,
   onPhosphorChange,
 }) => {
+  const { t } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const width = 128;
@@ -416,19 +418,20 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Simulateur OLED, DHT20 & Pin {pin}
+            {t(`Simulateur OLED, DHT20 & Pin ${pin}`, `OLED, DHT20 & Pin ${pin} Simulator`)}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
-            SSD1306 {config.oledResolution} ({config.oledAddress}) · DHT20 (0x38) · Bouton Pin {pin}
+            SSD1306 {config.oledResolution} ({config.oledAddress}) · DHT20 (0x38) ·{' '}
+            {t(`Bouton Pin ${pin}`, `Button Pin ${pin}`)}
           </p>
         </div>
 
         <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
           {(
             [
-              { id: 'dual', label: 'Jaune/Bleu' },
-              { id: 'ice', label: 'Bleu' },
-              { id: 'white', label: 'Blanc' },
+              { id: 'dual', label: t('Jaune/Bleu', 'Yellow/Blue') },
+              { id: 'ice', label: t('Bleu', 'Blue') },
+              { id: 'white', label: t('Blanc', 'White') },
             ] as const
           ).map((item) => (
             <button
@@ -458,7 +461,12 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
               <span>SDA</span>
             </span>
             <span className="text-slate-400">
-              {isGraphDisplayed ? `MODE GRAPHIQUE (1 s)` : `MODE TEXTE (${config.intervalSeconds} s)`}
+              {isGraphDisplayed
+                ? t('MODE GRAPHIQUE (1 s)', 'GRAPH MODE (1 s)')
+                : t(
+                    `MODE TEXTE (${config.intervalSeconds} s)`,
+                    `TEXT MODE (${config.intervalSeconds} s)`
+                  )}
             </span>
           </div>
 
@@ -468,7 +476,10 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
               width={width * pixelPitch}
               height={height * pixelPitch}
               className="w-full h-auto max-w-[384px] block rounded-xs"
-              aria-label={`Simulation écran OLED ${config.oledResolution}`}
+              aria-label={t(
+                `Simulation écran OLED ${config.oledResolution}`,
+                `OLED ${config.oledResolution} display simulation`
+              )}
             />
           </div>
 
@@ -476,13 +487,21 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
             <span>
               {activeBlockId === 'wait_interval' || activeBlockId === 'graph_wait'
                 ? isButtonPressed
-                  ? `Échantillon suivant : ${remainingSeconds} s`
-                  : `Prochaine lecture : ${remainingSeconds} s`
+                  ? t(
+                      `Échantillon suivant : ${remainingSeconds} s`,
+                      `Next sample: ${remainingSeconds} s`
+                    )
+                  : t(
+                      `Prochaine lecture : ${remainingSeconds} s`,
+                      `Next reading: ${remainingSeconds} s`
+                    )
                 : activeBlockId
-                ? 'Cycle I2C / OLED en cours…'
-                : 'Prêt au démarrage'}
+                ? t('Cycle I2C / OLED en cours…', 'I2C / OLED cycle running…')
+                : t('Prêt au démarrage', 'Ready to start')}
             </span>
-            <span>Points : {tempHistory.length}/40</span>
+            <span>
+              {t('Points :', 'Points:')} {tempHistory.length}/40
+            </span>
           </div>
 
           <div className="mt-2 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
@@ -500,7 +519,9 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/70 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs">
-            <span className="font-bold text-slate-900">Bouton poussoir — Broche {pin}</span>
+            <span className="font-bold text-slate-900">
+              {t(`Bouton poussoir — Broche ${pin}`, `Push button — Pin ${pin}`)}
+            </span>
             <span className="mx-2 text-slate-400" aria-hidden="true">
               ·
             </span>
@@ -510,8 +531,11 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
               }`}
             >
               {isButtonPressed
-                ? 'HAUT (1) — Graphique toutes les secondes'
-                : `BAS (0) — Texte toutes les ${config.intervalSeconds} s`}
+                ? t('HAUT (1) — Graphique toutes les secondes', 'HIGH (1) — Graph every second')
+                : t(
+                    `BAS (0) — Texte toutes les ${config.intervalSeconds} s`,
+                    `LOW (0) — Text every ${config.intervalSeconds} s`
+                  )}
             </span>
           </div>
         </div>
@@ -530,7 +554,7 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
                 : 'bg-white border-slate-300 text-slate-900 hover:bg-slate-100'
             }`}
           >
-            Maintenir Pin {pin} pressé
+            {t(`Maintenir Pin ${pin} pressé`, `Hold Pin ${pin}`)}
           </button>
 
           {/* Latch toggle so user can freely drag slider while Pin 123 is pressed */}
@@ -544,7 +568,9 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
                 : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
             }`}
           >
-            {isButtonLatched ? `Relâcher Pin ${pin}` : `Verrouiller Pin ${pin} enfoncé`}
+            {isButtonLatched
+              ? t(`Relâcher Pin ${pin}`, `Release Pin ${pin}`)
+              : t(`Verrouiller Pin ${pin} enfoncé`, `Latch Pin ${pin} pressed`)}
           </button>
 
           <button
@@ -553,19 +579,25 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition-colors whitespace-nowrap shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Vider courbe</span>
+            <span>{t('Vider courbe', 'Clear graph')}</span>
           </button>
         </div>
 
         {/* Recorded variation summary */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 font-mono tabular-nums pt-0.5">
-          <span>Relevés totaux : {readingsCount}</span>
+          <span>
+            {t('Relevés totaux :', 'Total readings:')} {readingsCount}
+          </span>
           {minVal !== null && maxVal !== null && (
             <>
-              <span>Min : {minVal.toFixed(1)} °{unitChar}</span>
-              <span>Max : {maxVal.toFixed(1)} °{unitChar}</span>
               <span>
-                Variation : {deltaVal >= 0 ? '+' : ''}
+                {t('Min :', 'Min:')} {minVal.toFixed(1)} °{unitChar}
+              </span>
+              <span>
+                {t('Max :', 'Max:')} {maxVal.toFixed(1)} °{unitChar}
+              </span>
+              <span>
+                {t('Variation :', 'Delta:')} {deltaVal >= 0 ? '+' : ''}
                 {deltaVal.toFixed(1)} °{unitChar}
               </span>
             </>
@@ -582,7 +614,7 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
           >
             {isRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{isRunning ? 'Pause' : 'Exécuter'}</span>
+            <span>{isRunning ? t('Pause', 'Pause') : t('Exécuter', 'Run')}</span>
           </button>
 
           <button
@@ -591,7 +623,7 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
           >
             <SkipForward className="w-3.5 h-3.5" />
-            <span>Pas à pas</span>
+            <span>{t('Pas à pas', 'Step')}</span>
           </button>
 
           <button
@@ -600,17 +632,17 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Mesurer</span>
+            <span>{t('Mesurer', 'Measure')}</span>
           </button>
 
           <button
             type="button"
             onClick={onReset}
-            aria-label="Réinitialiser la simulation"
+            aria-label={t('Réinitialiser la simulation', 'Reset simulation')}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset</span>
+            <span>{t('Reset', 'Reset')}</span>
           </button>
         </div>
 
@@ -627,8 +659,11 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
               }`}
               title={
                 mult === 1
-                  ? 'Temps réel (1 s en graphique / 60 s en texte)'
-                  : `Vitesse ×${mult}`
+                  ? t(
+                      'Temps réel (1 s en graphique / 60 s en texte)',
+                      'Real time (1 s graph / 60 s text)'
+                    )
+                  : t(`Vitesse ×${mult}`, `Speed ×${mult}`)
               }
             >
               ×{mult}
@@ -640,16 +675,21 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
       {/* DHT20 Ambient Sensor Sliders */}
       <div className="p-5 space-y-4 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-900">Capteur DHT20 simulé (I2C 0x38)</h3>
+          <h3 className="text-sm font-bold text-slate-900">
+            {t('Capteur DHT20 simulé (I2C 0x38)', 'Simulated DHT20 Sensor (I2C 0x38)')}
+          </h3>
           <span className="text-xs text-slate-500">
-            Variez le curseur pendant l’appui Pin {pin}
+            {t(
+              `Variez le curseur pendant l’appui Pin ${pin}`,
+              `Drag slider while holding Pin ${pin}`
+            )}
           </span>
         </div>
 
         <div>
           <div className="flex items-center justify-between text-xs mb-1.5">
             <label htmlFor="dht20-temp-slider" className="font-medium text-slate-700">
-              Température ambiante DHT20
+              {t('Température ambiante DHT20', 'DHT20 ambient temperature')}
             </label>
             <span className="font-mono font-semibold tabular-nums text-slate-900">
               {temperatureC.toFixed(1)} °C
@@ -680,7 +720,7 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
         <div>
           <div className="flex items-center justify-between text-xs mb-1.5">
             <label htmlFor="dht20-hum-slider" className="font-medium text-slate-700">
-              Humidité relative DHT20
+              {t('Humidité relative DHT20', 'DHT20 relative humidity')}
             </label>
             <span className="font-mono font-semibold tabular-nums text-slate-900">
               {Math.round(humidityPct)} % RH

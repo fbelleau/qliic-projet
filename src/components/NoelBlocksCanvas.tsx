@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { NoelBlockId, NoelBlockLineMapping, NoelConfig } from '../types/noel';
 import { NOEL_SONGS } from '../lib/rtttl';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface NoelBlocksCanvasProps {
   config: NoelConfig;
@@ -160,6 +161,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
   blockMappings,
   onSelectBlock,
 }) => {
+  const { isEn, t } = useLanguage();
   const [canvasTab, setCanvasTab] = useState<'both' | 'task1' | 'task2' | 'libraries'>('both');
   const selectedMapping = blockMappings[selectedBlockId];
   const oledAddrDec = config.oledAddress === '0x3D' ? 61 : 60;
@@ -167,7 +169,10 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
   const renderTask1 = () => (
     <div className="inline-flex flex-col items-start space-y-[3px]">
       <div className="text-[11px] font-mono font-semibold text-slate-500 mb-1.5">
-        Tâche 1 · Anneau RGB {config.ledCount} LED (Pin {config.ledPin})
+        {t(
+          `Tâche 1 · Anneau RGB ${config.ledCount} LED (Pin ${config.ledPin})`,
+          `Task 1 · ${config.ledCount}-LED RGB Ring (Pin ${config.ledPin})`
+        )}
       </div>
 
       <CommandBlock
@@ -178,7 +183,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
         onSelect={onSelectBlock}
         isHat
       >
-        <span>au démarrage</span>
+        <span>{t('au démarrage', 'when started')}</span>
       </CommandBlock>
 
       <CommandBlock
@@ -188,34 +193,21 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>attacher</span>
+        <span>{t('attacher', 'attach')}</span>
         <Socket variant="number">{config.ledCount}</Socket>
-        <span>NeoPixels sur broche</span>
+        <span>{t('NeoPixels sur broche', 'NeoPixels to pin')}</span>
         <Socket variant="number">{config.ledPin}</Socket>
       </CommandBlock>
 
-      <CommandBlock
-        theme="neopixel"
-        blockId="led_clear"
-        activeBlockId={activeLedBlockId}
-        selectedBlockId={selectedBlockId}
-        onSelect={onSelectBlock}
-      >
-        <span>effacer NeoPixels</span>
-      </CommandBlock>
-
-      {config.ledMode === 'single' && (
+      {config.ledMode === 'trail' && (
         <CommandBlock
           theme="neopixel"
-          blockId="led_set_random"
+          blockId="led_clear"
           activeBlockId={activeLedBlockId}
           selectedBlockId={selectedBlockId}
           onSelect={onSelectBlock}
         >
-          <span>mettre NeoPixel</span>
-          <Socket variant="number">1</Socket>
-          <span>couleur</span>
-          <Reporter theme="neopixel">couleur aléatoire</Reporter>
+          <span>{t('effacer NeoPixels', 'clear NeoPixels')}</span>
         </CommandBlock>
       )}
 
@@ -240,7 +232,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
             aria-hidden="true"
             className="absolute -top-[1px] left-5 w-6 h-[4px] bg-black/20 rounded-b-sm"
           />
-          <span>répéter indéfiniment</span>
+          <span>{t('répéter indéfiniment', 'forever')}</span>
           <span
             aria-hidden="true"
             style={{
@@ -262,31 +254,101 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
           />
           <div className="pl-1 py-1.5 flex flex-col items-start space-y-[3px]">
             {config.ledMode === 'single' ? (
-              <>
-                <CommandBlock
-                  theme="control"
-                  blockId="led_wait"
-                  activeBlockId={activeLedBlockId}
-                  selectedBlockId={selectedBlockId}
-                  onSelect={onSelectBlock}
+              <div className="relative flex flex-col items-start">
+                <button
+                  type="button"
+                  onClick={() => onSelectBlock('led_rotate')}
+                  style={{
+                    backgroundColor: THEME_STYLES.control.bg,
+                    borderColor: THEME_STYLES.control.border,
+                  }}
+                  className={`mb-block relative z-10 inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white border rounded-t-md rounded-br-md transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+                    activeLedBlockId === 'led_rotate'
+                      ? 'ring-[3px] ring-amber-300'
+                      : selectedBlockId === 'led_rotate'
+                      ? 'ring-2 ring-slate-900 ring-offset-1'
+                      : 'hover:brightness-[1.04]'
+                  }`}
                 >
-                  <span>attendre</span>
-                  <Socket variant="number">{config.shiftIntervalMs}</Socket>
-                  <span>millisecondes</span>
-                </CommandBlock>
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-[1px] left-5 w-6 h-[4px] bg-black/20 rounded-b-sm"
+                  />
+                  <span>{t('pour', 'for')}</span>
+                  <Reporter theme="variable">i</Reporter>
+                  <span>{t('dans', 'in')}</span>
+                  <Socket variant="number">{config.ledCount}</Socket>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      backgroundColor: THEME_STYLES.control.notch,
+                      borderColor: THEME_STYLES.control.border,
+                    }}
+                    className="absolute -bottom-[5px] left-9 w-6 h-[5px] rounded-b-sm border-x border-b z-20"
+                  />
+                </button>
 
-                <CommandBlock
-                  theme="neopixel"
-                  blockId="led_rotate"
-                  activeBlockId={activeLedBlockId}
-                  selectedBlockId={selectedBlockId}
-                  onSelect={onSelectBlock}
-                  isLast
+                <div className="flex items-stretch">
+                  <div
+                    style={{
+                      backgroundColor: THEME_STYLES.control.bg,
+                      borderColor: THEME_STYLES.control.border,
+                    }}
+                    className="w-4 border-x -my-[2px] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="pl-1 py-1.5 flex flex-col items-start space-y-[3px]">
+                    <CommandBlock
+                      theme="neopixel"
+                      blockId="led_clear"
+                      activeBlockId={activeLedBlockId}
+                      selectedBlockId={selectedBlockId}
+                      onSelect={onSelectBlock}
+                    >
+                      <span>{t('effacer NeoPixels', 'clear NeoPixels')}</span>
+                    </CommandBlock>
+
+                    <CommandBlock
+                      theme="neopixel"
+                      blockId="led_set_random"
+                      activeBlockId={activeLedBlockId}
+                      selectedBlockId={selectedBlockId}
+                      onSelect={onSelectBlock}
+                    >
+                      <span>{t('mettre NeoPixel', 'set NeoPixel')}</span>
+                      <Reporter theme="variable">i</Reporter>
+                      <span>{t('couleur', 'color')}</span>
+                      <Reporter theme="neopixel">
+                        {t('couleur aléatoire', 'random color')}
+                      </Reporter>
+                    </CommandBlock>
+
+                    <CommandBlock
+                      theme="control"
+                      blockId="led_wait"
+                      activeBlockId={activeLedBlockId}
+                      selectedBlockId={selectedBlockId}
+                      onSelect={onSelectBlock}
+                      isLast
+                    >
+                      <span>{t('attendre', 'wait')}</span>
+                      <Socket variant="number">{config.shiftIntervalMs}</Socket>
+                      <span>{t('millisecondes', 'millisecs')}</span>
+                    </CommandBlock>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    backgroundColor: THEME_STYLES.control.bg,
+                    borderColor: THEME_STYLES.control.border,
+                  }}
+                  className="mb-block h-5 w-40 border rounded-b-md rounded-tr-md flex items-center justify-end pr-2 text-white/90"
+                  aria-hidden="true"
                 >
-                  <span>décaler les NeoPixels de</span>
-                  <Socket variant="number">1</Socket>
-                </CommandBlock>
-              </>
+                  <RotateCw className="w-3 h-3" />
+                </div>
+              </div>
             ) : (
               <>
                 <CommandBlock
@@ -296,7 +358,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                   selectedBlockId={selectedBlockId}
                   onSelect={onSelectBlock}
                 >
-                  <span>décaler les NeoPixels de</span>
+                  <span>{t('décaler les NeoPixels de', 'rotate NeoPixels by')}</span>
                   <Socket variant="number">1</Socket>
                 </CommandBlock>
 
@@ -307,10 +369,10 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                   selectedBlockId={selectedBlockId}
                   onSelect={onSelectBlock}
                 >
-                  <span>mettre NeoPixel</span>
+                  <span>{t('mettre NeoPixel', 'set NeoPixel')}</span>
                   <Socket variant="number">1</Socket>
-                  <span>couleur</span>
-                  <Reporter theme="neopixel">couleur aléatoire</Reporter>
+                  <span>{t('couleur', 'color')}</span>
+                  <Reporter theme="neopixel">{t('couleur aléatoire', 'random color')}</Reporter>
                 </CommandBlock>
 
                 <CommandBlock
@@ -321,9 +383,9 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                   onSelect={onSelectBlock}
                   isLast
                 >
-                  <span>attendre</span>
+                  <span>{t('attendre', 'wait')}</span>
                   <Socket variant="number">{config.shiftIntervalMs}</Socket>
-                  <span>millisecondes</span>
+                  <span>{t('millisecondes', 'millisecs')}</span>
                 </CommandBlock>
               </>
             )}
@@ -347,8 +409,10 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
   const renderTask2 = () => (
     <div className="inline-flex flex-col items-start space-y-[3px]">
       <div className="text-[11px] font-mono font-semibold text-slate-500 mb-1.5">
-        Tâche 2 · Potentiomètre (Pin {config.potPin}), OLED I2C ({config.oledAddress}), Bouton (Pin{' '}
-        {config.buttonPin}) &amp; Buzzer RTTTL (Pin {config.buzzerPin})
+        {t(
+          `Tâche 2 · Potentiomètre (Pin ${config.potPin}), OLED I2C (${config.oledAddress}), Bouton (Pin ${config.buttonPin}) & Buzzer RTTTL (Pin ${config.buzzerPin})`,
+          `Task 2 · Potentiometer (Pin ${config.potPin}), I2C OLED (${config.oledAddress}), Button (Pin ${config.buttonPin}) & RTTTL Buzzer (Pin ${config.buzzerPin})`
+        )}
       </div>
 
       <CommandBlock
@@ -359,7 +423,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
         onSelect={onSelectBlock}
         isHat
       >
-        <span>au démarrage</span>
+        <span>{t('au démarrage', 'when started')}</span>
       </CommandBlock>
 
       <CommandBlock
@@ -369,7 +433,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>attacher le buzzer sur la broche</span>
+        <span>{t('attacher le buzzer sur la broche', 'attach buzzer to pin')}</span>
         <Socket variant="number">{config.buzzerPin}</Socket>
       </CommandBlock>
 
@@ -380,11 +444,11 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>initialiser OLED I2C adr</span>
+        <span>{t('initialiser OLED I2C adr', 'init OLED I2C addr')}</span>
         <Socket variant="number">{oledAddrDec}</Socket>
-        <span>largeur</span>
+        <span>{t('largeur', 'width')}</span>
         <Socket variant="number">128</Socket>
-        <span>hauteur</span>
+        <span>{t('hauteur', 'height')}</span>
         <Socket variant="number">64</Socket>
       </CommandBlock>
 
@@ -409,7 +473,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
             aria-hidden="true"
             className="absolute -top-[1px] left-5 w-6 h-[4px] bg-black/20 rounded-b-sm"
           />
-          <span>répéter indéfiniment</span>
+          <span>{t('répéter indéfiniment', 'forever')}</span>
           <span
             aria-hidden="true"
             style={{
@@ -438,11 +502,11 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>mettre</span>
+              <span>{t('mettre', 'set')}</span>
               <Socket variant="dropdown">pot</Socket>
-              <span>à</span>
+              <span>{t('à', 'to')}</span>
               <Reporter theme="pins">
-                <span>lire analogique broche</span>
+                <span>{t('lire analogique broche', 'analog pin')}</span>
                 <Socket variant="number">{config.potPin}</Socket>
               </Reporter>
             </CommandBlock>
@@ -464,13 +528,13 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     : ''
                 }`}
               >
-                <span>si</span>
+                <span>{t('si', 'if')}</span>
                 <Reporter theme="operator" shape="hex">
                   <Reporter theme="variable">pot</Reporter>
                   <span>&lt;</span>
                   <Socket variant="number">341</Socket>
                 </Reporter>
-                <span>alors</span>
+                <span>{t('alors', 'then')}</span>
               </button>
 
               <div className="flex items-stretch">
@@ -491,9 +555,9 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     onSelect={onSelectBlock}
                     isLast
                   >
-                    <span>mettre</span>
+                    <span>{t('mettre', 'set')}</span>
                     <Socket variant="dropdown">melodie</Socket>
-                    <span>à</span>
+                    <span>{t('à', 'to')}</span>
                     <Reporter theme="data">
                       <Socket variant="string">ViveLeVent:d=4,o=5,b=150:…</Socket>
                     </Reporter>
@@ -516,13 +580,13 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     : ''
                 }`}
               >
-                <span>sinon si</span>
+                <span>{t('sinon si', 'else if')}</span>
                 <Reporter theme="operator" shape="hex">
                   <Reporter theme="variable">pot</Reporter>
                   <span>&lt;</span>
                   <Socket variant="number">682</Socket>
                 </Reporter>
-                <span>alors</span>
+                <span>{t('alors', 'then')}</span>
               </button>
 
               <div className="flex items-stretch">
@@ -543,9 +607,9 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     onSelect={onSelectBlock}
                     isLast
                   >
-                    <span>mettre</span>
+                    <span>{t('mettre', 'set')}</span>
                     <Socket variant="dropdown">melodie</Socket>
-                    <span>à</span>
+                    <span>{t('à', 'to')}</span>
                     <Reporter theme="data">
                       <Socket variant="string">DouceNuit:d=4,o=5,b=110:…</Socket>
                     </Reporter>
@@ -568,7 +632,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     : ''
                 }`}
               >
-                <span>sinon</span>
+                <span>{t('sinon', 'else')}</span>
               </button>
 
               <div className="flex items-stretch">
@@ -589,9 +653,9 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     onSelect={onSelectBlock}
                     isLast
                   >
-                    <span>mettre</span>
+                    <span>{t('mettre', 'set')}</span>
                     <Socket variant="dropdown">melodie</Socket>
-                    <span>à</span>
+                    <span>{t('à', 'to')}</span>
                     <Reporter theme="data">
                       <Socket variant="string">MerryXmas:d=4,o=5,b=140:…</Socket>
                     </Reporter>
@@ -617,15 +681,15 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>mettre</span>
+              <span>{t('mettre', 'set')}</span>
               <Socket variant="dropdown">btn</Socket>
-              <span>à</span>
+              <span>{t('à', 'to')}</span>
               <Reporter theme="operator">
-                <span>si</span>
+                <span>{t('si', 'if')}</span>
                 <Reporter theme="pins" shape="hex">
-                  <span>broche {config.buttonPin}</span>
+                  <span>{t(`broche ${config.buttonPin}`, `pin ${config.buttonPin}`)}</span>
                 </Reporter>
-                <span>→ 1 sinon 0</span>
+                <span>{t('→ 1 sinon 0', '→ 1 else 0')}</span>
               </Reporter>
             </CommandBlock>
 
@@ -637,7 +701,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>effacer écran OLED</span>
+              <span>{t('effacer écran OLED', 'clear OLED display')}</span>
             </CommandBlock>
 
             <CommandBlock
@@ -647,9 +711,9 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>OLED écrire</span>
+              <span>{t('OLED écrire', 'OLED write')}</span>
               <Reporter theme="data">
-                <span>joindre</span>
+                <span>{t('joindre', 'join')}</span>
                 <Socket variant="string">b: </Socket>
                 <Reporter theme="variable">btn</Reporter>
               </Reporter>
@@ -666,9 +730,9 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>OLED écrire</span>
+              <span>{t('OLED écrire', 'OLED write')}</span>
               <Reporter theme="data">
-                <span>joindre</span>
+                <span>{t('joindre', 'join')}</span>
                 <Socket variant="string">p: </Socket>
                 <Reporter theme="variable">choix</Reporter>
               </Reporter>
@@ -685,7 +749,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>afficher tampon OLED</span>
+              <span>{t('afficher tampon OLED', 'show OLED buffer')}</span>
             </CommandBlock>
 
             {/* IF btn == 1 play RTTTL */}
@@ -705,13 +769,13 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     : ''
                 }`}
               >
-                <span>si</span>
+                <span>{t('si', 'if')}</span>
                 <Reporter theme="operator" shape="hex">
                   <Reporter theme="variable">btn</Reporter>
                   <span>=</span>
                   <Socket variant="number">1</Socket>
                 </Reporter>
-                <span>alors</span>
+                <span>{t('alors', 'then')}</span>
               </button>
 
               <div className="flex items-stretch">
@@ -731,7 +795,7 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     selectedBlockId={selectedBlockId}
                     onSelect={onSelectBlock}
                   >
-                    <span>jouer mélodie RTTTL</span>
+                    <span>{t('jouer mélodie RTTTL', 'play RTTTL ringtone')}</span>
                     <Reporter theme="variable">melodie</Reporter>
                   </CommandBlock>
 
@@ -743,11 +807,11 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
                     onSelect={onSelectBlock}
                     isLast
                   >
-                    <span>répéter jusqu’à</span>
+                    <span>{t('répéter jusqu’à', 'repeat until')}</span>
                     <Reporter theme="operator" shape="hex">
-                      <span>non</span>
+                      <span>{t('non', 'not')}</span>
                       <Reporter theme="pins" shape="hex">
-                        <span>broche {config.buttonPin}</span>
+                        <span>{t(`broche ${config.buttonPin}`, `pin ${config.buttonPin}`)}</span>
                       </Reporter>
                     </Reporter>
                   </CommandBlock>
@@ -772,9 +836,9 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
               onSelect={onSelectBlock}
               isLast
             >
-              <span>attendre</span>
+              <span>{t('attendre', 'wait')}</span>
               <Socket variant="number">50</Socket>
-              <span>millisecondes</span>
+              <span>{t('millisecondes', 'millisecs')}</span>
             </CommandBlock>
           </div>
         </div>
@@ -802,25 +866,27 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Blocs visuels MicroBlocks
+            {t('Blocs visuels MicroBlocks', 'MicroBlocks Visual Blocks')}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            2 tâches parallèles : RGB {config.ledCount} LED (Pin {config.ledPin}), OLED I2C (b: 0/1
-            · p: 1/2/3) &amp; 3 chants RTTTL
+            {t(
+              `2 tâches parallèles : RGB ${config.ledCount} LED (Pin ${config.ledPin}), OLED I2C (b: 0/1 · p: 1/2/3) & 3 chants RTTTL`,
+              `2 parallel tasks: ${config.ledCount}-LED RGB (Pin ${config.ledPin}), I2C OLED (b: 0/1 · p: 1/2/3) & 3 RTTTL carols`
+            )}
           </p>
         </div>
 
         <div
           role="tablist"
-          aria-label="Vue des blocs noel"
+          aria-label={t('Vue des blocs noel', 'noel blocks view')}
           className="inline-flex items-center p-1 bg-slate-100 rounded-lg"
         >
           {(
             [
-              { id: 'both', label: '2 Tâches' },
-              { id: 'task1', label: 'Tâche 1 · RGB' },
-              { id: 'task2', label: 'Tâche 2 · RTTTL' },
-              { id: 'libraries', label: 'Bibliothèques' },
+              { id: 'both', label: t('2 Tâches', '2 Tasks') },
+              { id: 'task1', label: t('Tâche 1 · RGB', 'Task 1 · RGB') },
+              { id: 'task2', label: t('Tâche 2 · RTTTL', 'Task 2 · RTTTL') },
+              { id: 'libraries', label: t('Bibliothèques', 'Libraries') },
             ] as const
           ).map((tab) => (
             <button
@@ -845,31 +911,31 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
       <div className="px-5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#E6A822]" aria-hidden="true" />
-          Contrôle
+          {t('Contrôle', 'Control')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#4A6CD4]" aria-hidden="true" />
-          NeoPixel &amp; OLED (Sorties)
+          {t('NeoPixel & OLED (Sorties)', 'NeoPixel & OLED (Output)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#8A55D7]" aria-hidden="true" />
-          Son / RTTTL
+          {t('Son / RTTTL', 'Sound / RTTTL')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#D4448C]" aria-hidden="true" />
-          Chaînes RTTTL (Données)
+          {t('Chaînes RTTTL (Données)', 'RTTTL Strings (Data)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#E67E22]" aria-hidden="true" />
-          Variables
+          {t('Variables', 'Variables')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#59C059]" aria-hidden="true" />
-          Opérateurs
+          {t('Opérateurs', 'Operators')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#1B9AAA]" aria-hidden="true" />
-          Broches (34 / 13)
+          {t('Broches (34 / 13)', 'Pins (34 / 13)')}
         </span>
       </div>
 
@@ -888,52 +954,81 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
           <div className="space-y-7 min-w-[460px]">
             <div className="inline-flex flex-col items-start space-y-[3px]">
               <CommandBlock theme="custom" isHat>
-                <span>définir</span>
+                <span>{t('définir', 'to')}</span>
                 <Reporter theme="neopixel">
-                  <span>décaler les NeoPixels de</span>
+                  <span>{t('décaler les NeoPixels de', 'rotate NeoPixels by')}</span>
                   <Socket variant="number">n</Socket>
                 </Reporter>
               </CommandBlock>
               <CommandBlock theme="variable">
-                <span>copier chaque LED i vers ((i − 1 + n) mod taille) + 1</span>
+                <span>
+                  {t(
+                    'copier chaque LED i vers ((i − 1 + n) mod taille) + 1',
+                    'copy each LED i to ((i − 1 + n) mod size) + 1'
+                  )}
+                </span>
               </CommandBlock>
               <CommandBlock theme="neopixel" isLast>
-                <span>envoyer tampon NeoPixel sur broche {config.ledPin}</span>
+                <span>
+                  {t(
+                    `envoyer tampon NeoPixel sur broche ${config.ledPin}`,
+                    `send NeoPixel buffer to pin ${config.ledPin}`
+                  )}
+                </span>
               </CommandBlock>
             </div>
 
             <div className="inline-flex flex-col items-start space-y-[3px]">
               <CommandBlock theme="custom" isHat>
-                <span>définir</span>
+                <span>{t('définir', 'to')}</span>
                 <Reporter theme="sound">
-                  <span>jouer mélodie RTTTL</span>
+                  <span>{t('jouer mélodie RTTTL', 'play RTTTL ringtone')}</span>
                   <Socket variant="string">rtttl</Socket>
                 </Reporter>
               </CommandBlock>
               <CommandBlock theme="data">
-                <span>découper</span>
+                <span>{t('découper', 'split')}</span>
                 <Reporter theme="variable">rtttl</Reporter>
-                <span>selon</span>
+                <span>{t('selon', 'by')}</span>
                 <Socket variant="string">:</Socket>
-                <span className="text-white/80 text-[11px]">(nom · d/o/b · notes)</span>
+                <span className="text-white/80 text-[11px]">
+                  {t('(nom · d/o/b · notes)', '(name · d/o/b · notes)')}
+                </span>
               </CommandBlock>
               <CommandBlock theme="sound" isLast>
-                <span>pour chaque note → jouer fréquence Hz sur broche {config.buzzerPin}</span>
+                <span>
+                  {t(
+                    `pour chaque note → jouer fréquence Hz sur broche ${config.buzzerPin}`,
+                    `for each note → play Hz frequency on pin ${config.buzzerPin}`
+                  )}
+                </span>
               </CommandBlock>
             </div>
 
             <div className="bg-white/90 border border-slate-200 rounded-lg p-4 space-y-2 max-w-xl">
               <div className="text-xs font-bold text-slate-900">
-                Chaînes RTTTL embarquées (3 chants de Noël)
+                {t(
+                  'Chaînes RTTTL embarquées (3 chants de Noël)',
+                  'Embedded RTTTL strings (3 Christmas carols)'
+                )}
               </div>
-              {NOEL_SONGS.map((song) => (
-                <div key={song.id} className="text-[11px] font-mono text-slate-700 break-all">
-                  <span className="font-semibold text-slate-900">
-                    {song.id}. {song.title} ({song.potMin}–{song.potMax}) :
-                  </span>{' '}
-                  {song.rtttl}
-                </div>
-              ))}
+              {NOEL_SONGS.map((song) => {
+                const title = isEn
+                  ? song.id === 1
+                    ? 'Jingle Bells'
+                    : song.id === 2
+                    ? 'Silent Night'
+                    : 'We Wish You a Merry Christmas'
+                  : song.title;
+                return (
+                  <div key={song.id} className="text-[11px] font-mono text-slate-700 break-all">
+                    <span className="font-semibold text-slate-900">
+                      {song.id}. {title} ({song.potMin}–{song.potMax}):
+                    </span>{' '}
+                    {song.rtttl}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -948,8 +1043,11 @@ export const NoelBlocksCanvas: React.FC<NoelBlocksCanvasProps> = ({
           <span aria-hidden="true">·</span>
           <span className="font-mono tabular-nums text-blue-700">
             {selectedMapping.startLine === selectedMapping.endLine
-              ? `Ligne ${selectedMapping.startLine}`
-              : `Lignes ${selectedMapping.startLine}–${selectedMapping.endLine}`}
+              ? t(`Ligne ${selectedMapping.startLine}`, `Line ${selectedMapping.startLine}`)
+              : t(
+                  `Lignes ${selectedMapping.startLine}–${selectedMapping.endLine}`,
+                  `Lines ${selectedMapping.startLine}–${selectedMapping.endLine}`
+                )}
           </span>
         </div>
         <p className="text-xs text-slate-600 mt-1">{selectedMapping.summary}</p>

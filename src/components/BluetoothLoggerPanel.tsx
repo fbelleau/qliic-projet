@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Bluetooth, Download, Plus, Send, Trash2 } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 import { LogRecord, ProgramConfig } from '../types/microblocks';
 
 interface BluetoothLoggerPanelProps {
@@ -27,6 +28,7 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
   onSendBleMessage,
   onClearBleLog,
 }) => {
+  const { t } = useLanguage();
   const [bleInput, setBleInput] = useState<string>('download');
 
   const unitChar = config.unit === 'F' ? 'F' : 'C';
@@ -80,11 +82,16 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
       <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Journal horodaté ({config.logIntervalMinutes} min) & transfert Bluetooth BLE
+            {t(
+              `Journal horodaté (${config.logIntervalMinutes} min) & transfert Bluetooth BLE`,
+              `Timestamped Logger (${config.logIntervalMinutes} min) & Bluetooth BLE Transfer`
+            )}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
-            Liste journal : {records.length}/288 entrées · Prochain enregistrement dans{' '}
-            {nextMin}m {String(nextRemSec).padStart(2, '0')}s · Commande BLE : « download »
+            {t('Liste journal', 'Log list')}: {records.length}/288 {t('entrées', 'entries')} ·{' '}
+            {t('Prochain enregistrement dans', 'Next log in')} {nextMin}m{' '}
+            {String(nextRemSec).padStart(2, '0')}s ·{' '}
+            {t('Commande BLE : « download »', 'BLE command: "download"')}
           </p>
         </div>
 
@@ -95,7 +102,7 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Enregistrer maintenant</span>
+            <span>{t('Enregistrer maintenant', 'Log now')}</span>
           </button>
 
           <button
@@ -107,8 +114,8 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
             <Bluetooth className="w-3.5 h-3.5" />
             <span>
               {isTransferring && transferProgress
-                ? `Transfert BLE (${transferProgress.sent}/${transferProgress.total})…`
-                : 'Envoyer « download » (BLE)'}
+                ? `${t('Transfert BLE', 'BLE Transfer')} (${transferProgress.sent}/${transferProgress.total})…`
+                : t('Envoyer « download » (BLE)', 'Send "download" (BLE)')}
             </span>
           </button>
         </div>
@@ -120,7 +127,8 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
         <div className="lg:col-span-6 p-5 flex flex-col">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h3 className="text-sm font-bold text-slate-900">
-              Mémoire MicroBlocks : liste <span className="font-mono">journal</span>
+              {t('Mémoire MicroBlocks : liste ', 'MicroBlocks Memory: list ')}
+              <span className="font-mono">journal</span>
             </h3>
             <button
               type="button"
@@ -129,7 +137,7 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
               className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 disabled:opacity-40 transition-colors whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Vider la liste</span>
+              <span>{t('Vider la liste', 'Clear list')}</span>
             </button>
           </div>
 
@@ -142,14 +150,17 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
                     <th className="py-2 px-3 font-semibold">Timestamp (s)</th>
                     <th className="py-2 px-3 font-semibold">Temp (°{unitChar})</th>
                     <th className="py-2 px-3 font-semibold">Hum (%)</th>
-                    <th className="py-2 px-3 font-semibold">Ligne CSV</th>
+                    <th className="py-2 px-3 font-semibold">{t('Ligne CSV', 'CSV Line')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-mono tabular-nums text-slate-800">
                   {records.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="py-8 px-4 text-center font-sans text-slate-500">
-                        Aucune mesure enregistrée. Cliquez sur « Enregistrer maintenant » pour ajouter un point horodaté.
+                        {t(
+                          'Aucune mesure enregistrée. Cliquez sur « Enregistrer maintenant » pour ajouter un point horodaté.',
+                          'No readings recorded yet. Click "Log now" to add a timestamped entry.'
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -184,7 +195,10 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
         <div className="lg:col-span-6 p-5 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="text-sm font-bold text-slate-900">
-              Réception Bluetooth BLE (une ligne à la fois)
+              {t(
+                'Réception Bluetooth BLE (une ligne à la fois)',
+                'Bluetooth BLE Reception (one line at a time)'
+              )}
             </h3>
             <div className="flex items-center gap-3">
               <button
@@ -193,14 +207,14 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
                 className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 transition-colors whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Exporter CSV</span>
+                <span>{t('Exporter CSV', 'Export CSV')}</span>
               </button>
               <button
                 type="button"
                 onClick={onClearBleLog}
                 className="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors whitespace-nowrap"
               >
-                Effacer console
+                {t('Effacer console', 'Clear console')}
               </button>
             </div>
           </div>
@@ -208,7 +222,7 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
           {/* BLE Send Form */}
           <form onSubmit={handleSubmit} className="flex items-center gap-2 mb-3">
             <label htmlFor="ble-command-input" className="sr-only">
-              Message Bluetooth à envoyer à la carte
+              {t('Message Bluetooth à envoyer à la carte', 'Bluetooth message to send to the board')}
             </label>
             <input
               id="ble-command-input"
@@ -224,7 +238,7 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Envoyer</span>
+              <span>{t('Envoyer', 'Send')}</span>
             </button>
           </form>
 
@@ -232,7 +246,10 @@ export const BluetoothLoggerPanel: React.FC<BluetoothLoggerPanelProps> = ({
           <div className="bg-[#0F172A] text-slate-100 rounded-lg p-3.5 font-mono text-xs leading-6 flex-1 min-h-[212px] max-h-[260px] overflow-y-auto">
             {bleLines.length === 0 ? (
               <p className="text-slate-400">
-                En attente du message Bluetooth « download » pour démarrer le transfert ligne par ligne…
+                {t(
+                  'En attente du message Bluetooth « download » pour démarrer le transfert ligne par ligne…',
+                  'Waiting for the Bluetooth "download" command to start line-by-line transfer…'
+                )}
               </p>
             ) : (
               bleLines.map((line) => (

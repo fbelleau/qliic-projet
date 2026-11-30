@@ -37,7 +37,7 @@ export type QliicModuleKey = 'all' | 'main' | 'oled' | 'ble';
 export interface QliicBlockLineMapping {
   blockId: QliicBlockId;
   label: string;
-  category: 'Contrôle' | 'Écran OLED' | 'Variables' | 'Broches / Sorties' | 'Bluetooth BLE';
+  category: string;
   summary: string;
   startLine: number;
   endLine: number;

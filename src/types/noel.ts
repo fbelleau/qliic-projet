@@ -64,13 +64,7 @@ export type NoelModuleKey = 'all' | 'main' | 'neopixel' | 'tone' | 'ringtone' | 
 export interface NoelBlockLineMapping {
   blockId: NoelBlockId;
   label: string;
-  category:
-    | 'Contrôle'
-    | 'NeoPixel (RGB)'
-    | 'Son / RTTTL'
-    | 'Écran OLED'
-    | 'Variables'
-    | 'Broches / Entrées';
+  category: string;
   summary: string;
   startLine: number;
   endLine: number;

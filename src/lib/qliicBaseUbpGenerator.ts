@@ -125,7 +125,12 @@ to ble_id_3 {
   return nom
 }`;
 
-export function generateQliicBaseUbp(config: QliicBaseConfig): GeneratedQliicUbp {
+export function generateQliicBaseUbp(
+  config: QliicBaseConfig,
+  lang: 'fr' | 'en' = 'fr'
+): GeneratedQliicUbp {
+  const isEn = lang === 'en';
+  const tr = (fr: string, en: string) => (isEn ? en : fr);
   const btnPin = Math.max(0, Math.round(config.buttonPin));
   const potPin = Math.max(0, Math.round(config.potPin));
   const ledPin = Math.max(0, Math.round(config.ledPin));
@@ -254,172 +259,261 @@ export function generateQliicBaseUbp(config: QliicBaseConfig): GeneratedQliicUbp
 
   const r = (id: QliicBlockId) => blockRanges[id] ?? { start: 1, end: 1 };
 
+  const catControl = tr('Contrôle', 'Control');
+  const catOled = tr('Écran OLED', 'OLED Display');
+  const catPins = tr('Broches / Sorties', 'Pins / Outputs');
+  const catBle = tr('Bluetooth BLE', 'Bluetooth BLE');
+
   const blockMappings: Record<QliicBlockId, QliicBlockLineMapping> = {
     when_started: {
       blockId: 'when_started',
-      label: 'Tâche 1 : au démarrage',
-      category: 'Contrôle',
-      summary: 'Lance l’écran de démarrage QliiC + ID BLE puis la boucle d’affichage continu.',
+      label: tr('Tâche 1 : au démarrage', 'Task 1: when started'),
+      category: catControl,
+      summary: tr(
+        'Lance l’écran de démarrage QliiC + ID BLE puis la boucle d’affichage continu.',
+        'Launches the QliiC + BLE ID startup screen, then enters the continuous display loop.'
+      ),
       startLine: r('when_started').start,
       endLine: r('when_started').end,
     },
     oled_init: {
       blockId: 'oled_init',
-      label: `initialiser OLED I2C ${config.oledAddress} (128×64)`,
-      category: 'Écran OLED',
-      summary: `Initialise le contrôleur SSD1306 à l’adresse ${config.oledAddress} (${oledAddrDec}).`,
+      label: tr(
+        `initialiser OLED I2C ${config.oledAddress} (128×64)`,
+        `init I2C OLED ${config.oledAddress} (128×64)`
+      ),
+      category: catOled,
+      summary: tr(
+        `Initialise le contrôleur SSD1306 à l’adresse ${config.oledAddress} (${oledAddrDec}).`,
+        `Initializes the SSD1306 controller at I2C address ${config.oledAddress} (${oledAddrDec}).`
+      ),
       startLine: r('oled_init').start,
       endLine: r('oled_init').end,
     },
     boot_ble_id: {
       blockId: 'boot_ble_id',
-      label: 'ble_id ← identifiant Bluetooth (3 lettres)',
-      category: 'Bluetooth BLE',
-      summary: 'Récupère l’identifiant Bluetooth à 3 lettres de la carte MicroBlocks.',
+      label: tr(
+        'ble_id ← identifiant Bluetooth (3 lettres)',
+        'ble_id ← Bluetooth ID (3 letters)'
+      ),
+      category: catBle,
+      summary: tr(
+        'Récupère l’identifiant Bluetooth à 3 lettres de la carte MicroBlocks.',
+        'Retrieves the 3-letter Bluetooth ID of the MicroBlocks board.'
+      ),
       startLine: r('boot_ble_id').start,
       endLine: r('boot_ble_id').end,
     },
     boot_oled_show: {
       blockId: 'boot_oled_show',
-      label: 'OLED afficher « QliiC » et « BLE: XXX »',
-      category: 'Écran OLED',
-      summary: 'Affiche le nom QliiC et l’identifiant Bluetooth à 3 lettres au démarrage.',
+      label: tr(
+        'OLED afficher « QliiC » et « BLE: XXX »',
+        'OLED display "QliiC" and "BLE: XXX"'
+      ),
+      category: catOled,
+      summary: tr(
+        'Affiche le nom QliiC et l’identifiant Bluetooth à 3 lettres au démarrage.',
+        'Displays QliiC and the 3-letter Bluetooth ID at startup.'
+      ),
       startLine: r('boot_oled_show').start,
       endLine: r('boot_oled_show').end,
     },
     boot_wait_30s: {
       blockId: 'boot_wait_30s',
-      label: `attendre ${bootMs} ms (${config.startupWaitSeconds} s)`,
-      category: 'Contrôle',
-      summary: `Maintient l’écran QliiC + ID BLE pendant ${config.startupWaitSeconds} secondes avant la mesure.`,
+      label: tr(
+        `attendre ${bootMs} ms (${config.startupWaitSeconds} s)`,
+        `wait ${bootMs} ms (${config.startupWaitSeconds} s)`
+      ),
+      category: catControl,
+      summary: tr(
+        `Maintient l’écran QliiC + ID BLE pendant ${config.startupWaitSeconds} secondes avant la mesure.`,
+        `Holds the QliiC + BLE ID splash screen for ${config.startupWaitSeconds} seconds before live monitoring.`
+      ),
       startLine: r('boot_wait_30s').start,
       endLine: r('boot_wait_30s').end,
     },
     forever_loop: {
       blockId: 'forever_loop',
-      label: 'répéter indéfiniment (OLED)',
-      category: 'Contrôle',
-      summary: `Lit en continu le bouton B${btnPin} (pull-up) et le potentiomètre P${potPin}.`,
+      label: tr('répéter indéfiniment (OLED)', 'forever (OLED)'),
+      category: catControl,
+      summary: tr(
+        `Lit en continu le bouton B${btnPin} (pull-up) et le potentiomètre P${potPin}.`,
+        `Continuously reads button B${btnPin} (pull-up) and potentiometer P${potPin}.`
+      ),
       startLine: r('forever_loop').start,
       endLine: r('forever_loop').end,
     },
     btn_read_pullup: {
       blockId: 'btn_read_pullup',
-      label: `btn ← 1 si non (broche ${btnPin} pull-up) sinon 0`,
-      category: 'Broches / Sorties',
-      summary: `Active le pull-up interne sur GPIO ${btnPin} (actif bas vers GND) et renvoie 1 quand pressé.`,
+      label: tr(
+        `btn ← 1 si non (broche ${btnPin} pull-up) sinon 0`,
+        `btn ← 1 if not (pin ${btnPin} pull-up) else 0`
+      ),
+      category: catPins,
+      summary: tr(
+        `Active le pull-up interne sur GPIO ${btnPin} (actif bas vers GND) et renvoie 1 quand pressé.`,
+        `Enables internal pull-up on GPIO ${btnPin} (active low to GND) and returns 1 when pressed.`
+      ),
       startLine: r('btn_read_pullup').start,
       endLine: r('btn_read_pullup').end,
     },
     pot_read: {
       blockId: 'pot_read',
-      label: `pot ← lire analogique broche ${potPin}`,
-      category: 'Broches / Sorties',
-      summary: `Lit le potentiomètre (0 à 1024) pour l’affichage P${potPin} et la vitesse de clignotement.`,
+      label: tr(`pot ← lire analogique broche ${potPin}`, `pot ← read analog pin ${potPin}`),
+      category: catPins,
+      summary: tr(
+        `Lit le potentiomètre (0 à 1024) pour l’affichage P${potPin} et la vitesse de clignotement.`,
+        `Reads the potentiometer (0 to 1024) for the P${potPin} display and blink speed.`
+      ),
       startLine: r('pot_read').start,
       endLine: r('pot_read').end,
     },
     oled_clear: {
       blockId: 'oled_clear',
-      label: 'effacer écran OLED',
-      category: 'Écran OLED',
-      summary: 'Vide le tampon graphique avant d’écrire les deux lignes.',
+      label: tr('effacer écran OLED', 'clear OLED display'),
+      category: catOled,
+      summary: tr(
+        'Vide le tampon graphique avant d’écrire les deux lignes.',
+        'Clears the graphics buffer before writing both lines.'
+      ),
       startLine: r('oled_clear').start,
       endLine: r('oled_clear').end,
     },
     oled_line1: {
       blockId: 'oled_line1',
-      label: `OLED ligne 1 : « B${btnPin}: 0/1 »`,
-      category: 'Écran OLED',
-      summary: `Affiche B${btnPin}: 0 (relâché) ou B${btnPin}: 1 (pressé) sur la première ligne.`,
+      label: tr(`OLED ligne 1 : « B${btnPin}: 0/1 »`, `OLED line 1: "B${btnPin}: 0/1"`),
+      category: catOled,
+      summary: tr(
+        `Affiche B${btnPin}: 0 (relâché) ou B${btnPin}: 1 (pressé) sur la première ligne.`,
+        `Displays B${btnPin}: 0 (released) or B${btnPin}: 1 (pressed) on line 1.`
+      ),
       startLine: r('oled_line1').start,
       endLine: r('oled_line1').end,
     },
     oled_line2: {
       blockId: 'oled_line2',
-      label: `OLED ligne 2 : « P${potPin}: 0..1024 »`,
-      category: 'Écran OLED',
-      summary: `Affiche la valeur du potentiomètre sur la deuxième ligne de l’OLED.`,
+      label: tr(`OLED ligne 2 : « P${potPin}: 0..1024 »`, `OLED line 2: "P${potPin}: 0..1024"`),
+      category: catOled,
+      summary: tr(
+        'Affiche la valeur du potentiomètre sur la deuxième ligne de l’OLED.',
+        'Displays the potentiometer value on line 2 of the OLED.'
+      ),
       startLine: r('oled_line2').start,
       endLine: r('oled_line2').end,
     },
     oled_show: {
       blockId: 'oled_show',
-      label: 'afficher tampon OLED',
-      category: 'Écran OLED',
-      summary: 'Envoie le tampon complet vers le contrôleur SSD1306 par bus I2C.',
+      label: tr('afficher tampon OLED', 'show OLED buffer'),
+      category: catOled,
+      summary: tr(
+        'Envoie le tampon complet vers le contrôleur SSD1306 par bus I2C.',
+        'Sends the full buffer to the SSD1306 controller over the I2C bus.'
+      ),
       startLine: r('oled_show').start,
       endLine: r('oled_show').end,
     },
     poll_wait: {
       blockId: 'poll_wait',
-      label: 'attendre 50 millisecondes',
-      category: 'Contrôle',
-      summary: 'Rafraîchit l’écran OLED 20 fois par seconde sans bloquer la tâche LED.',
+      label: tr('attendre 50 millisecondes', 'wait 50 millisecs'),
+      category: catControl,
+      summary: tr(
+        'Rafraîchit l’écran OLED 20 fois par seconde sans bloquer la tâche LED.',
+        'Refreshes the OLED display 20 times per second without blocking the LED task.'
+      ),
       startLine: r('poll_wait').start,
       endLine: r('poll_wait').end,
     },
     led_when_started: {
       blockId: 'led_when_started',
-      label: 'Tâche 2 : au démarrage (LED)',
-      category: 'Contrôle',
-      summary: `Démarre la tâche parallèle dédiée au clignotement de la LED sur GPIO ${ledPin}.`,
+      label: tr('Tâche 2 : au démarrage (LED)', 'Task 2: when started (LED)'),
+      category: catControl,
+      summary: tr(
+        `Démarre la tâche parallèle dédiée au clignotement de la LED sur GPIO ${ledPin}.`,
+        `Starts the parallel task dedicated to blinking the LED on GPIO ${ledPin}.`
+      ),
       startLine: r('led_when_started').start,
       endLine: r('led_when_started').end,
     },
     led_wait_ready: {
       blockId: 'led_wait_ready',
-      label: 'attendre fin des 30 s (pret)',
-      category: 'Contrôle',
-      summary: 'Maintient la LED éteinte tant que l’écran de démarrage QliiC est affiché.',
+      label: tr(
+        `attendre fin des ${config.startupWaitSeconds} s (pret)`,
+        `wait for ${config.startupWaitSeconds} s boot (pret)`
+      ),
+      category: catControl,
+      summary: tr(
+        'Maintient la LED éteinte tant que l’écran de démarrage QliiC est affiché.',
+        'Keeps the LED off while the QliiC startup splash screen is shown.'
+      ),
       startLine: r('led_wait_ready').start,
       endLine: r('led_wait_ready').end,
     },
     led_forever: {
       blockId: 'led_forever',
-      label: 'répéter indéfiniment (LED)',
-      category: 'Contrôle',
-      summary: `Pilote la LED broche ${ledPin} en parallèle de l’affichage OLED.`,
+      label: tr('répéter indéfiniment (LED)', 'forever (LED)'),
+      category: catControl,
+      summary: tr(
+        `Pilote la LED broche ${ledPin} en parallèle de l’affichage OLED.`,
+        `Drives the LED on pin ${ledPin} in parallel with the OLED display.`
+      ),
       startLine: r('led_forever').start,
       endLine: r('led_forever').end,
     },
     led_if_btn: {
       blockId: 'led_if_btn',
-      label: 'si btn = 1 alors allumer/clignoter LED',
-      category: 'Contrôle',
-      summary: `Allume et fait clignoter la LED broche ${ledPin} tant que le bouton est pressé.`,
+      label: tr(
+        'si btn = 1 alors allumer/clignoter LED',
+        'if btn = 1 then turn on/blink LED'
+      ),
+      category: catControl,
+      summary: tr(
+        `Allume et fait clignoter la LED broche ${ledPin} tant que le bouton est pressé.`,
+        `Turns on and blinks the LED on pin ${ledPin} while the button is pressed.`
+      ),
       startLine: r('led_if_btn').start,
       endLine: r('led_if_btn').end,
     },
     led_blink_on: {
       blockId: 'led_blink_on',
-      label: `allumer LED broche ${ledPin}`,
-      category: 'Broches / Sorties',
-      summary: `Met la broche ${ledPin} à l’état haut (LED allumée).`,
+      label: tr(`allumer LED broche ${ledPin}`, `turn on LED pin ${ledPin}`),
+      category: catPins,
+      summary: tr(
+        `Met la broche ${ledPin} à l’état haut (LED allumée).`,
+        `Sets pin ${ledPin} HIGH (LED on).`
+      ),
       startLine: r('led_blink_on').start,
       endLine: r('led_blink_on').end,
     },
     led_blink_wait_on: {
       blockId: 'led_blink_wait_on',
-      label: 'attendre pot millisecondes (ON)',
-      category: 'Contrôle',
-      summary: 'Durée d’allumage en millisecondes réglée par le potentiomètre (0 = allumé fixe).',
+      label: tr('attendre pot millisecondes (ON)', 'wait pot millisecs (ON)'),
+      category: catControl,
+      summary: tr(
+        'Durée d’allumage en millisecondes réglée par le potentiomètre (0 = allumé fixe).',
+        'ON duration in milliseconds controlled by the potentiometer (0 = solid ON).'
+      ),
       startLine: r('led_blink_wait_on').start,
       endLine: r('led_blink_wait_on').end,
     },
     led_blink_off: {
       blockId: 'led_blink_off',
-      label: `éteindre LED broche ${ledPin}`,
-      category: 'Broches / Sorties',
-      summary: `Met la broche ${ledPin} à l’état bas pour la phase éteinte du clignotement.`,
+      label: tr(`éteindre LED broche ${ledPin}`, `turn off LED pin ${ledPin}`),
+      category: catPins,
+      summary: tr(
+        `Met la broche ${ledPin} à l’état bas pour la phase éteinte du clignotement.`,
+        `Sets pin ${ledPin} LOW for the OFF phase of the blink cycle.`
+      ),
       startLine: r('led_blink_off').start,
       endLine: r('led_blink_off').end,
     },
     led_blink_wait_off: {
       blockId: 'led_blink_wait_off',
-      label: 'attendre pot millisecondes (OFF)',
-      category: 'Contrôle',
-      summary: 'Durée d’extinction en millisecondes égale à la valeur du potentiomètre.',
+      label: tr('attendre pot millisecondes (OFF)', 'wait pot millisecs (OFF)'),
+      category: catControl,
+      summary: tr(
+        'Durée d’extinction en millisecondes égale à la valeur du potentiomètre.',
+        'OFF duration in milliseconds equal to the potentiometer value.'
+      ),
       startLine: r('led_blink_wait_off').start,
       endLine: r('led_blink_wait_off').end,
     },
@@ -429,7 +523,7 @@ export function generateQliicBaseUbp(config: QliicBaseConfig): GeneratedQliicUbp
     fullSource,
     sections: {
       main: {
-        title: 'module main (2 tâches)',
+        title: tr('module main (2 tâches)', 'module main (2 tasks)'),
         startLine: 1,
         endLine: mainCount,
         content: mainSource,

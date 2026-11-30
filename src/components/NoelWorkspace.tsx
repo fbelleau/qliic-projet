@@ -7,14 +7,26 @@ import { NoelBlocksCanvas } from './NoelBlocksCanvas';
 import { NoelSimulator } from './NoelSimulator';
 import { NoelSmalltalkViewer } from './NoelSmalltalkViewer';
 import { MontageStepsSection } from './MontageStepsSection';
+import { LanguageToggle } from './LanguageToggle';
+import { useLanguage } from '../contexts/LanguageContext';
 import noelWiringImg from '../assets/images/esp32_noel_9v_fixed_1796067042435.jpg';
 
 interface NoelWorkspaceProps {
   onBackToProjects: () => void;
 }
 
+let lastPickedHue = -1;
+
 function pickRandomRgbHex(): string {
-  const hue = Math.floor(Math.random() * 360);
+  let hue = Math.floor(Math.random() * 360);
+  if (lastPickedHue >= 0) {
+    // Ensure a visibly distinct random color on every iteration (at least 45° away)
+    const diff = Math.min(Math.abs(hue - lastPickedHue), 360 - Math.abs(hue - lastPickedHue));
+    if (diff < 45) {
+      hue = (lastPickedHue + 60 + Math.floor(Math.random() * 240)) % 360;
+    }
+  }
+  lastPickedHue = hue;
   const sat = 88;
   const light = 54;
   // Convert HSL to HEX for bright, authentic NeoPixel colors
@@ -57,8 +69,9 @@ function createInitialLeds(count: number): Array<string | null> {
 }
 
 export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }) => {
+  const { lang, isEn, t } = useLanguage();
   const [config, setConfig] = useState<NoelConfig>(DEFAULT_NOEL_CONFIG);
-  const [selectedBlockId, setSelectedBlockId] = useState<NoelBlockId>('led_rotate');
+  const [selectedBlockId, setSelectedBlockId] = useState<NoelBlockId>('led_set_random');
 
   // Task 1 state: 7 RGB LEDs
   const [leds, setLeds] = useState<Array<string | null>>(() =>
@@ -121,23 +134,28 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
     setShiftRemainingMs(config.shiftIntervalMs);
   }, [config.shiftIntervalMs]);
 
-  const ubp = useMemo(() => generateNoelUbpProgram(config), [config]);
+  const ubp = useMemo(() => generateNoelUbpProgram(config, lang), [config, lang]);
   const selectedSong = useMemo(() => getSongForPotValue(potValue), [potValue]);
 
   const performShift = useCallback(() => {
     setLeds((prev) => {
       if (prev.length === 0) return prev;
+      if (ledModeRef.current === 'single') {
+        const currentIdx = prev.findIndex((c) => c !== null);
+        const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % prev.length : 0;
+        const next: Array<string | null> = prev.map(() => null);
+        next[nextIdx] = pickRandomRgbHex();
+        return next;
+      }
       const rotated: Array<string | null> = [
         prev[prev.length - 1],
         ...prev.slice(0, prev.length - 1),
       ];
-      if (ledModeRef.current === 'trail' || !rotated.some((c) => c !== null)) {
-        rotated[0] = pickRandomRgbHex();
-      }
+      rotated[0] = pickRandomRgbHex();
       return rotated;
     });
     setShiftCount((c) => c + 1);
-    setActiveLedBlockId('led_rotate');
+    setActiveLedBlockId(ledModeRef.current === 'single' ? 'led_set_random' : 'led_rotate');
     if (ledPulseTimerRef.current !== null) {
       window.clearTimeout(ledPulseTimerRef.current);
     }
@@ -303,7 +321,7 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
           </button>
 
           <nav
-            aria-label="Navigation projet noel"
+            aria-label={t('Navigation projet noel', 'noel project navigation')}
             className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
           >
             <button
@@ -311,42 +329,43 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
               onClick={onBackToProjects}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Projets (12)
+              {t('Projets (12)', 'Projects (12)')}
             </button>
             <a
               href="#blocs-visuels"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Blocs visuels
+              {t('Blocs visuels', 'Visual blocks')}
             </a>
             <a
               href="#simulateur-noel"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Simulateur
+              {t('Simulateur', 'Simulator')}
             </a>
             <a
               href="#code-smalltalk"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Code .ubp
+              {t('Code .ubp', '.ubp Code')}
             </a>
             <a
               href="#cablage-noel"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              Câblage
+              {t('Câblage', 'Wiring')}
             </a>
           </nav>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <LanguageToggle />
             <button
               type="button"
               onClick={handleDownloadUbp}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Télécharger noel.ubp</span>
+              <span>{t('Télécharger noel.ubp', 'Download noel.ubp')}</span>
             </button>
           </div>
         </div>
@@ -362,7 +381,7 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
                 onClick={onBackToProjects}
                 className="font-sans font-semibold text-blue-700 hover:underline underline-offset-4"
               >
-                Projets
+                {t('Projets', 'Projects')}
               </button>
               <span aria-hidden="true">/</span>
               <span className="font-semibold text-slate-900">noel</span>
@@ -373,7 +392,9 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
                 RGB {config.ledCount} LED Pin {config.ledPin}
               </span>
               <span aria-hidden="true">·</span>
-              <span>Bouton Pin {config.buttonPin}</span>
+              <span>
+                {t('Bouton', 'Button')} Pin {config.buttonPin}
+              </span>
               <span aria-hidden="true">·</span>
               <span>Buzzer Pin {config.buzzerPin}</span>
               <span aria-hidden="true">·</span>
@@ -384,18 +405,39 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
               className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900"
               style={{ textWrap: 'balance' }}
             >
-              noel : Anneau RGB {config.ledCount} LED, écran OLED I2C et 3 chants de Noël RTTTL
+              {t(
+                `noel : Anneau RGB ${config.ledCount} LED, écran OLED I2C et 3 chants de Noël RTTTL`,
+                `noel: ${config.ledCount}-LED RGB Ring, I2C OLED Display & 3 RTTTL Christmas Carols`
+              )}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
-              Programme MicroBlocks à 2 tâches parallèles : la tâche 1 décale une LED RGB de couleur
-              aléatoire chaque seconde sur la broche{' '}
-              <span className="font-mono text-slate-800">{config.ledPin}</span> ; la tâche 2 lit le
-              potentiomètre (<span className="font-mono text-slate-800">Pin {config.potPin}</span>)
-              et le bouton (<span className="font-mono text-slate-800">Pin {config.buttonPin}</span>
-              ), affiche <span className="font-mono text-slate-800">b: 0/1</span> (1re ligne) et{' '}
-              <span className="font-mono text-slate-800">p: 1/2/3</span> (2e ligne) sur l’écran OLED
-              I2C, et joue la mélodie RTTTL sur le buzzer (
-              <span className="font-mono text-slate-800">Pin {config.buzzerPin}</span>).
+              {isEn ? (
+                <>
+                  Dual-task MicroBlocks program: Task 1 shifts an RGB LED with a new random color
+                  on every iteration on pin{' '}
+                  <span className="font-mono text-slate-800">{config.ledPin}</span>; Task 2 reads
+                  the potentiometer (
+                  <span className="font-mono text-slate-800">Pin {config.potPin}</span>) and push
+                  button (<span className="font-mono text-slate-800">Pin {config.buttonPin}</span>),
+                  displays <span className="font-mono text-slate-800">b: 0/1</span> (line 1) and{' '}
+                  <span className="font-mono text-slate-800">p: 1/2/3</span> (line 2) on the I2C
+                  OLED display, and plays the RTTTL melody on the piezo buzzer (
+                  <span className="font-mono text-slate-800">Pin {config.buzzerPin}</span>).
+                </>
+              ) : (
+                <>
+                  Programme MicroBlocks à 2 tâches parallèles : la tâche 1 décale une LED RGB qui
+                  change de couleur aléatoirement à chaque itération sur la broche{' '}
+                  <span className="font-mono text-slate-800">{config.ledPin}</span> ; la tâche 2 lit
+                  le potentiomètre (
+                  <span className="font-mono text-slate-800">Pin {config.potPin}</span>) et le
+                  bouton (<span className="font-mono text-slate-800">Pin {config.buttonPin}</span>),
+                  affiche <span className="font-mono text-slate-800">b: 0/1</span> (1re ligne) et{' '}
+                  <span className="font-mono text-slate-800">p: 1/2/3</span> (2e ligne) sur l’écran
+                  OLED I2C, et joue la mélodie RTTTL sur le buzzer (
+                  <span className="font-mono text-slate-800">Pin {config.buzzerPin}</span>).
+                </>
+              )}
             </p>
           </div>
 
@@ -403,13 +445,13 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
           <div className="bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
-                Mode RGB
+                {t('Mode RGB', 'RGB mode')}
               </span>
               <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
                 {(
                   [
-                    { id: 'single', label: '1 LED décalée' },
-                    { id: 'trail', label: 'Traînée aléatoire' },
+                    { id: 'single', label: t('1 LED décalée', '1 shifting LED') },
+                    { id: 'trail', label: t('Traînée aléatoire', 'Random trail') },
                   ] as const
                 ).map((mode) => (
                   <button
@@ -435,12 +477,12 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
 
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
-                Décalage
+                {t('Décalage', 'Shift')}
               </span>
               <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
                 {[
                   { ms: 1000, label: '1 s' },
-                  { ms: 500, label: '0,5 s' },
+                  { ms: 500, label: t('0,5 s', '0.5 s') },
                 ].map((opt) => (
                   <button
                     key={opt.ms}
@@ -483,7 +525,7 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
             </label>
 
             <label className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
-              <span className="font-semibold text-slate-700">Bouton</span>
+              <span className="font-semibold text-slate-700">{t('Bouton', 'Button')}</span>
               <input
                 type="number"
                 min={0}
@@ -590,28 +632,47 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
               <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-video">
                 <img
                   src={noelWiringImg}
-                  alt={`Montage ESP32 sur breadboard alimenté par pile 9 V, relié par câbles Dupont à l’anneau RGB ${config.ledCount} LED (Pin ${config.ledPin}), à l’écran OLED I2C, au potentiomètre (Pin ${config.potPin}), au bouton (Pin ${config.buttonPin}) et au buzzer (Pin ${config.buzzerPin})`}
+                  alt={t(
+                    `Montage ESP32 sur breadboard alimenté par pile 9 V, relié par câbles Dupont à l’anneau RGB ${config.ledCount} LED (Pin ${config.ledPin}), à l’écran OLED I2C, au potentiomètre (Pin ${config.potPin}), au bouton (Pin ${config.buttonPin}) et au buzzer (Pin ${config.buzzerPin})`,
+                    `ESP32 mounted on a breadboard powered by a 9V battery, wired via Dupont cables to the ${config.ledCount}-LED RGB ring (Pin ${config.ledPin}), I2C OLED screen, potentiometer (Pin ${config.potPin}), push button (Pin ${config.buttonPin}), and piezo buzzer (Pin ${config.buzzerPin})`
+                  )}
                   className="w-full h-full object-cover"
                 />
               </div>
               <figcaption className="text-xs text-slate-500 leading-relaxed">
-                Montage ESP32 branché sur breadboard avec alimentation par{' '}
-                <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont : anneau{' '}
-                <span className="font-mono text-slate-700">RGB {config.ledCount} LED</span> (GPIO{' '}
-                {config.ledPin}), écran{' '}
-                <span className="font-mono text-slate-700">OLED I2C {config.oledAddress}</span>{' '}
-                (SDA 21 / SCL 22), potentiomètre (GPIO {config.potPin}), bouton poussoir (GPIO{' '}
-                {config.buttonPin}) et buzzer piézo (GPIO {config.buzzerPin}).
+                {isEn ? (
+                  <>
+                    ESP32 mounted on a breadboard powered by a{' '}
+                    <span className="font-mono text-slate-700">9V battery</span> with Dupont wires:{' '}
+                    <span className="font-mono text-slate-700">{config.ledCount}-LED RGB</span> ring
+                    (GPIO {config.ledPin}),{' '}
+                    <span className="font-mono text-slate-700">I2C OLED {config.oledAddress}</span>{' '}
+                    (SDA 21 / SCL 22), potentiometer (GPIO {config.potPin}), push button (GPIO{' '}
+                    {config.buttonPin}), and piezo buzzer (GPIO {config.buzzerPin}).
+                  </>
+                ) : (
+                  <>
+                    Montage ESP32 branché sur breadboard avec alimentation par{' '}
+                    <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont :
+                    anneau{' '}
+                    <span className="font-mono text-slate-700">RGB {config.ledCount} LED</span>{' '}
+                    (GPIO {config.ledPin}), écran{' '}
+                    <span className="font-mono text-slate-700">OLED I2C {config.oledAddress}</span>{' '}
+                    (SDA 21 / SCL 22), potentiomètre (GPIO {config.potPin}), bouton poussoir (GPIO{' '}
+                    {config.buttonPin}) et buzzer piézo (GPIO {config.buzzerPin}).
+                  </>
+                )}
               </figcaption>
             </figure>
 
             <div className="lg:col-span-6 space-y-4">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                  Montage &amp; câblage matériel (ESP32)
+                  {t('Montage & câblage matériel (ESP32)', 'Hardware Assembly & Wiring (ESP32)')}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Brochage Dupont configuré pour le projet <span className="font-mono">noel</span>.
+                  {t('Brochage Dupont configuré pour le projet', 'Configured Dupont pinout for')}{' '}
+                  <span className="font-mono">noel</span>.
                 </p>
               </div>
 
@@ -619,55 +680,59 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
                 <table className="w-full text-xs text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="py-2 pr-3 font-semibold">Composant</th>
-                      <th className="py-2 pr-3 font-semibold">Broche</th>
-                      <th className="py-2 font-semibold">Rôle</th>
+                      <th className="py-2 pr-3 font-semibold">{t('Composant', 'Component')}</th>
+                      <th className="py-2 pr-3 font-semibold">{t('Broche', 'Pin')}</th>
+                      <th className="py-2 font-semibold">{t('Rôle', 'Role')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
                     <tr>
                       <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                        Potentiomètre
+                        {t('Potentiomètre', 'Potentiometer')}
                       </td>
                       <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                         GPIO {config.potPin}
                       </td>
                       <td className="py-2.5 font-sans text-slate-600">
-                        Entrée analogique (p: 1 / 2 / 3)
+                        {t('Entrée analogique (p: 1 / 2 / 3)', 'Analog input (p: 1 / 2 / 3)')}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                        Anneau RGB {config.ledCount} LED
+                        {t(`Anneau RGB ${config.ledCount} LED`, `${config.ledCount}-LED RGB Ring`)}
                       </td>
                       <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                         GPIO {config.ledPin}
                       </td>
-                      <td className="py-2.5 font-sans text-slate-600">Signal DIN WS2812B</td>
+                      <td className="py-2.5 font-sans text-slate-600">
+                        {t('Signal DIN WS2812B', 'WS2812B DIN signal')}
+                      </td>
                     </tr>
                     <tr>
                       <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                        Bouton poussoir
+                        {t('Bouton poussoir', 'Push button')}
                       </td>
                       <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                         GPIO {config.buttonPin}
                       </td>
                       <td className="py-2.5 font-sans text-slate-600">
-                        Entrée numérique (b: 0 / 1)
+                        {t('Entrée numérique (b: 0 / 1)', 'Digital input (b: 0 / 1)')}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                        Buzzer piézo
+                        {t('Buzzer piézo', 'Piezo buzzer')}
                       </td>
                       <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                         GPIO {config.buzzerPin}
                       </td>
-                      <td className="py-2.5 font-sans text-slate-600">Sortie PWM / Tone</td>
+                      <td className="py-2.5 font-sans text-slate-600">
+                        {t('Sortie PWM / Tone', 'PWM / Tone output')}
+                      </td>
                     </tr>
                     <tr>
                       <td className="py-2.5 pr-3 font-sans font-semibold text-slate-900">
-                        Écran OLED SSD1306
+                        {t('Écran OLED SSD1306', 'SSD1306 OLED Display')}
                       </td>
                       <td className="py-2.5 pr-3 text-blue-700 font-semibold">
                         I2C ({config.oledAddress})
@@ -685,10 +750,13 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                Bibliothèques MicroBlocks embarquées
+                {t('Bibliothèques MicroBlocks embarquées', 'Embedded MicroBlocks Libraries')}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Les 4 bibliothèques sont incluses directement dans{' '}
+                {t(
+                  'Les 4 bibliothèques sont incluses directement dans',
+                  'All 4 libraries are bundled directly inside'
+                )}{' '}
                 <span className="font-mono text-slate-700">noel.ubp</span>.
               </p>
             </div>
@@ -697,52 +765,102 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
               <div className="border border-slate-200 rounded-lg p-4 space-y-1.5">
                 <div className="text-xs font-mono font-bold text-blue-700">NeoPixel</div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Pilote l’anneau de {config.ledCount} LED WS2812B (broche {config.ledPin}) avec{' '}
-                  <span className="font-mono text-slate-800">randomColor</span> et{' '}
-                  <span className="font-mono text-slate-800">rotateNeoPixelsBy</span>.
+                  {isEn ? (
+                    <>
+                      Drives the {config.ledCount}-LED WS2812B ring (pin {config.ledPin}) with{' '}
+                      <span className="font-mono text-slate-800">randomColor</span> and{' '}
+                      <span className="font-mono text-slate-800">rotateNeoPixelsBy</span>.
+                    </>
+                  ) : (
+                    <>
+                      Pilote l’anneau de {config.ledCount} LED WS2812B (broche {config.ledPin}) avec{' '}
+                      <span className="font-mono text-slate-800">randomColor</span> et{' '}
+                      <span className="font-mono text-slate-800">rotateNeoPixelsBy</span>.
+                    </>
+                  )}
                 </p>
               </div>
               <div className="border border-slate-200 rounded-lg p-4 space-y-1.5">
                 <div className="text-xs font-mono font-bold text-blue-700">OLED Graphics</div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Pilote l’écran I2C SSD1306 ({config.oledAddress}) pour afficher{' '}
-                  <span className="font-mono text-slate-800">b: 0/1</span> et{' '}
-                  <span className="font-mono text-slate-800">p: 1/2/3</span>.
+                  {isEn ? (
+                    <>
+                      Drives the SSD1306 I2C OLED display ({config.oledAddress}) to show{' '}
+                      <span className="font-mono text-slate-800">b: 0/1</span> and{' '}
+                      <span className="font-mono text-slate-800">p: 1/2/3</span>.
+                    </>
+                  ) : (
+                    <>
+                      Pilote l’écran I2C SSD1306 ({config.oledAddress}) pour afficher{' '}
+                      <span className="font-mono text-slate-800">b: 0/1</span> et{' '}
+                      <span className="font-mono text-slate-800">p: 1/2/3</span>.
+                    </>
+                  )}
                 </p>
               </div>
               <div className="border border-slate-200 rounded-lg p-4 space-y-1.5">
                 <div className="text-xs font-mono font-bold text-violet-700">Tone</div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Génère les fréquences audio sur le buzzer piézoélectrique (broche{' '}
-                  {config.buzzerPin}) via{' '}
-                  <span className="font-mono text-slate-800">[io:playTone]</span>.
+                  {isEn ? (
+                    <>
+                      Generates audio frequencies on the piezo buzzer (pin {config.buzzerPin}) via{' '}
+                      <span className="font-mono text-slate-800">[io:playTone]</span>.
+                    </>
+                  ) : (
+                    <>
+                      Génère les fréquences audio sur le buzzer piézoélectrique (broche{' '}
+                      {config.buzzerPin}) via{' '}
+                      <span className="font-mono text-slate-800">[io:playTone]</span>.
+                    </>
+                  )}
                 </p>
               </div>
               <div className="border border-slate-200 rounded-lg p-4 space-y-1.5">
                 <div className="text-xs font-mono font-bold text-pink-700">Ringtone (RTTTL)</div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Décode les 3 chants de Noël au format RTTTL et commande{' '}
-                  <span className="font-mono text-slate-800">play tone</span> note par note.
+                  {isEn ? (
+                    <>
+                      Decodes the 3 RTTTL Christmas carols and calls{' '}
+                      <span className="font-mono text-slate-800">play tone</span> note by note.
+                    </>
+                  ) : (
+                    <>
+                      Décode les 3 chants de Noël au format RTTTL et commande{' '}
+                      <span className="font-mono text-slate-800">play tone</span> note par note.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
 
             <div className="pt-2 border-t border-slate-100 space-y-1.5">
               <div className="text-xs font-semibold text-slate-900">
-                Plages du potentiomètre (Pin {config.potPin}, ADC 0–1023)
+                {t(
+                  `Plages du potentiomètre (Pin ${config.potPin}, ADC 0–1023)`,
+                  `Potentiometer ranges (Pin ${config.potPin}, ADC 0–1023)`
+                )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono text-slate-600 tabular-nums">
-                {NOEL_SONGS.map((song) => (
-                  <div
-                    key={song.id}
-                    className="bg-slate-50 border border-slate-200 rounded-md px-3 py-2"
-                  >
-                    <div className="text-slate-900 font-semibold font-sans">{song.title}</div>
-                    <div>
-                      {song.potMin} – {song.potMax}
+                {NOEL_SONGS.map((song) => {
+                  const displayTitle = isEn
+                    ? song.id === 1
+                      ? 'Jingle Bells'
+                      : song.id === 2
+                      ? 'Silent Night'
+                      : 'We Wish You a Merry Christmas'
+                    : song.title;
+                  return (
+                    <div
+                      key={song.id}
+                      className="bg-slate-50 border border-slate-200 rounded-md px-3 py-2"
+                    >
+                      <div className="text-slate-900 font-semibold font-sans">{displayTitle}</div>
+                      <div>
+                        {song.potMin} – {song.potMax}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -755,15 +873,17 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-[1380px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <span>
-            Projet noel · Pot. {config.potPin} · RGB {config.ledCount} LED Pin {config.ledPin} ·
-            Bouton {config.buttonPin} · Buzzer {config.buzzerPin} (.ubp)
+            {t(
+              `Projet noel · Pot. ${config.potPin} · RGB ${config.ledCount} LED Pin ${config.ledPin} · Bouton ${config.buttonPin} · Buzzer ${config.buzzerPin} (.ubp)`,
+              `Project noel · Pot. ${config.potPin} · RGB ${config.ledCount} LED Pin ${config.ledPin} · Button ${config.buttonPin} · Buzzer ${config.buzzerPin} (.ubp)`
+            )}
           </span>
           <button
             type="button"
             onClick={handleDownloadUbp}
             className="font-semibold text-slate-700 hover:text-slate-900 underline-offset-4 hover:underline"
           >
-            Télécharger {ubp.fileName}
+            {t(`Télécharger ${ubp.fileName}`, `Download ${ubp.fileName}`)}
           </button>
         </div>
       </footer>

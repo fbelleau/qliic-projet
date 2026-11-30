@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LanguageProvider } from './contexts/LanguageContext';
 import { PROJECTS } from './data/projects';
 import { ProjectSelectorPage } from './components/ProjectSelectorPage';
 import { DhtOledWorkspace } from './components/DhtOledWorkspace';
@@ -20,7 +21,7 @@ function parseProjectIdFromHash(hash: string): string | null | undefined {
   return VALID_PROJECT_IDS.has(candidate) ? candidate : null;
 }
 
-export default function App() {
+function AppContent() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(() => {
     const parsed = parseProjectIdFromHash(window.location.hash);
     return parsed ?? null;
@@ -82,5 +83,13 @@ export default function App() {
       onBack={handleBackToProjects}
       onSelectProject={handleSelectProject}
     />
+  );
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
   );
 }
