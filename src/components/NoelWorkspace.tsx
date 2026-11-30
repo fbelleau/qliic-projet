@@ -7,7 +7,7 @@ import { NoelBlocksCanvas } from './NoelBlocksCanvas';
 import { NoelSimulator } from './NoelSimulator';
 import { NoelSmalltalkViewer } from './NoelSmalltalkViewer';
 import { MontageStepsSection } from './MontageStepsSection';
-import noelWiringImg from '../assets/images/esp32_noel_oled_wired_1796062563894.jpg';
+import noelWiringImg from '../assets/images/esp32_noel_9v_fixed_1796067042435.jpg';
 
 interface NoelWorkspaceProps {
   onBackToProjects: () => void;
@@ -590,12 +590,13 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
               <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-video">
                 <img
                   src={noelWiringImg}
-                  alt={`Montage ESP32 relié par câbles Dupont à l’anneau RGB ${config.ledCount} LED (Pin ${config.ledPin}), au potentiomètre (Pin ${config.potPin}), au bouton (Pin ${config.buttonPin}) et au buzzer (Pin ${config.buzzerPin})`}
+                  alt={`Montage ESP32 sur breadboard alimenté par pile 9 V, relié par câbles Dupont à l’anneau RGB ${config.ledCount} LED (Pin ${config.ledPin}), à l’écran OLED I2C, au potentiomètre (Pin ${config.potPin}), au bouton (Pin ${config.buttonPin}) et au buzzer (Pin ${config.buzzerPin})`}
                   className="w-full h-full object-cover"
                 />
               </div>
               <figcaption className="text-xs text-slate-500 leading-relaxed">
-                Montage ESP32 relié avec câbles Dupont : anneau{' '}
+                Montage ESP32 branché sur breadboard avec alimentation par{' '}
+                <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont : anneau{' '}
                 <span className="font-mono text-slate-700">RGB {config.ledCount} LED</span> (GPIO{' '}
                 {config.ledPin}), écran{' '}
                 <span className="font-mono text-slate-700">OLED I2C {config.oledAddress}</span>{' '}

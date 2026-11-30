@@ -1,7 +1,7 @@
 import React from 'react';
 import { MICROBLOCKS_LIBRARIES } from '../lib/ubpGenerator';
 import { OledAddress, OledResolution } from '../types/microblocks';
-import dhtOledWiringImg from '../assets/images/esp32_dht_oled_wiring_1796062330363.jpg';
+import dhtOledWiringImg from '../assets/images/esp32_dht_oled_9v_1796067020586.jpg';
 
 interface LibrariesSectionProps {
   oledAddress: OledAddress;
@@ -87,12 +87,13 @@ export const LibrariesSection: React.FC<LibrariesSectionProps> = ({
             <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-video">
               <img
                 src={dhtOledWiringImg}
-                alt={`Montage ESP32 relié par câbles Dupont au capteur DHT20, à l’écran OLED I2C ${oledResolution} et au bouton poussoir Pin ${buttonPin}`}
+                alt={`Montage ESP32 sur breadboard alimenté par pile 9 V, relié par câbles Dupont au capteur DHT20, à l’écran OLED I2C ${oledResolution} et au bouton poussoir Pin ${buttonPin}`}
                 className="w-full h-full object-cover"
               />
             </div>
             <figcaption className="text-xs text-slate-500 leading-relaxed">
-              Montage ESP32 sur plaque d’essai avec câbles Dupont : capteur{' '}
+              Montage ESP32 branché sur breadboard avec alimentation par{' '}
+              <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont : capteur{' '}
               <span className="font-mono text-slate-700">DHT20</span> (I2C 0x38), écran{' '}
               <span className="font-mono text-slate-700">OLED {oledResolution}</span> ({oledAddress})
               et bouton poussoir (broche <span className="font-mono text-slate-700">{buttonPin}</span>).

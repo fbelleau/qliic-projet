@@ -6,7 +6,7 @@ import { QliicBaseBlocksCanvas } from './QliicBaseBlocksCanvas';
 import { QliicBaseSimulator } from './QliicBaseSimulator';
 import { QliicBaseSmalltalkViewer } from './QliicBaseSmalltalkViewer';
 import { MontageStepsSection } from './MontageStepsSection';
-import qliicWiringImg from '../assets/images/esp32_qliic_base_wired_1796063388547.jpg';
+import qliicWiringImg from '../assets/images/esp32_qliic_base_9v_1796067023866.jpg';
 
 interface QliicBaseWorkspaceProps {
   onBackToProjects: () => void;
@@ -412,15 +412,17 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
             <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-video">
               <img
                 src={qliicWiringImg}
-                alt={`Montage ESP32 qliic-base relié par câbles Dupont au bouton Pin ${config.buttonPin} (pull-up), au potentiomètre Pin ${config.potPin}, à la LED Pin ${config.ledPin} et à l’écran OLED I2C ${config.oledAddress}`}
+                alt={`Montage ESP32 qliic-base sur breadboard alimenté par pile 9 V, relié par câbles Dupont au bouton Pin ${config.buttonPin} (pull-up), au potentiomètre Pin ${config.potPin}, à la LED Pin ${config.ledPin} et à l’écran OLED I2C ${config.oledAddress}`}
                 className="w-full h-full object-cover"
               />
             </div>
             <figcaption className="text-xs text-slate-500 leading-relaxed">
-              Montage ESP32 <span className="font-mono text-slate-700">qliic-base</span> relié par
-              câbles Dupont : bouton poussoir vers GND avec pull-up interne (GPIO {config.buttonPin}
-              ), potentiomètre (GPIO {config.potPin}), LED avec résistance 220 Ω (GPIO{' '}
-              {config.ledPin}) et écran OLED I2C ({config.oledAddress}, SDA 21 / SCL 22).
+              Montage ESP32 <span className="font-mono text-slate-700">qliic-base</span> branché sur
+              breadboard avec alimentation par{' '}
+              <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont : bouton
+              poussoir vers GND avec pull-up interne (GPIO {config.buttonPin}), potentiomètre (GPIO{' '}
+              {config.potPin}), LED avec résistance 220 Ω (GPIO {config.ledPin}) et écran OLED I2C (
+              {config.oledAddress}, SDA 21 / SCL 22).
             </figcaption>
           </figure>
 

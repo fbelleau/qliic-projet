@@ -1,6 +1,6 @@
-import dhtOledWiringImg from '../assets/images/esp32_dht_oled_wiring_1796062330363.jpg';
-import noelWiringImg from '../assets/images/esp32_noel_oled_wired_1796062563894.jpg';
-import qliicBaseWiringImg from '../assets/images/esp32_qliic_base_wired_1796063388547.jpg';
+import dhtOledWiringImg from '../assets/images/esp32_dht_oled_9v_1796067020586.jpg';
+import noelWiringImg from '../assets/images/esp32_noel_9v_fixed_1796067042435.jpg';
+import qliicBaseWiringImg from '../assets/images/esp32_qliic_base_9v_1796067023866.jpg';
 
 export interface ProjectMeta {
   id: string;
@@ -28,7 +28,7 @@ export const PROJECTS: ProjectMeta[] = [
     ubpFileName: 'dht20_oled_pin123_ble_log.ubp',
     wiringImage: dhtOledWiringImg,
     wiringAlt:
-      'Montage ESP32 relié par câbles Dupont au capteur DHT20, à l’écran OLED I2C SSD1306 et au bouton poussoir sur breadboard',
+      'Montage ESP32 branché sur breadboard avec alimentation par pile 9 V, relié par câbles Dupont au capteur DHT20, à l’écran OLED I2C SSD1306 et au bouton poussoir',
   },
   {
     id: 'noel',
@@ -42,7 +42,7 @@ export const PROJECTS: ProjectMeta[] = [
     ubpFileName: 'noel.ubp',
     wiringImage: noelWiringImg,
     wiringAlt:
-      'Montage ESP32 relié par câbles Dupont à un anneau 7 LED RGB, un écran OLED I2C affichant b: 0 et p: 1, un potentiomètre, un bouton poussoir et un buzzer piézo',
+      'Montage ESP32 branché sur breadboard avec pile 9 V, relié par câbles Dupont à un anneau 7 LED RGB, un écran OLED I2C affichant b: 0 et p: 1, un potentiomètre, un bouton poussoir et un buzzer piézo',
   },
   {
     id: 'qliic-base',
@@ -56,7 +56,7 @@ export const PROJECTS: ProjectMeta[] = [
     ubpFileName: 'qliic-base.ubp',
     wiringImage: qliicBaseWiringImg,
     wiringAlt:
-      'Montage ESP32 qliic-base relié par câbles Dupont à un écran OLED I2C, un potentiomètre, un bouton poussoir et une LED bleue sur breadboard',
+      'Montage ESP32 qliic-base branché sur breadboard avec pile 9 V, relié par câbles Dupont à un écran OLED I2C, un potentiomètre, un bouton poussoir et une LED bleue',
   },
   ...Array.from({ length: 9 }, (_, idx): ProjectMeta => {
     const num = idx + 4;
