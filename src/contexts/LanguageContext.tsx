@@ -41,8 +41,8 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.documentElement.lang = lang;
     document.title =
       lang === 'en'
-        ? 'MicroBlocks Studio — Visual Blocks, .ubp Generator & ESP32 Simulator'
-        : 'MicroBlocks Studio — Générateur .ubp, Blocs Visuels & Simulateur ESP32';
+        ? 'QliiC Projects for MicroBlocks — Visual Blocks, .ubp & ESP32 Simulator'
+        : 'Projets QliiC pour MicroBlocks — Blocs Visuels, .ubp & Simulateur ESP32';
   }, [lang]);
 
   const value = useMemo<LanguageContextValue>(

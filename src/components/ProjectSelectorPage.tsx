@@ -44,15 +44,15 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
         <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <span
-            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            MicroBlocks Studio
+            {t('Projets QliiC pour MicroBlocks', 'QliiC Projects for MicroBlocks')}
           </span>
 
           <nav
             aria-label={t('Navigation principale', 'Primary navigation')}
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
           >
             <button
               type="button"
@@ -109,7 +109,7 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
         {/* Page Heading */}
         <section className="space-y-3 max-w-3xl">
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-mono tabular-nums">
-            <span>{t('Collection MicroBlocks', 'MicroBlocks Collection')}</span>
+            <span>{t('Collection QliiC · MicroBlocks', 'QliiC Collection · MicroBlocks')}</span>
             <span aria-hidden="true">·</span>
             <span>
               {PROJECTS.length} {t('projets', 'projects')}
@@ -127,7 +127,7 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
             className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900"
             style={{ textWrap: 'balance' }}
           >
-            {t('Sélection du projet MicroBlocks', 'Select a MicroBlocks Project')}
+            {t('Projets QliiC pour MicroBlocks', 'QliiC Projects for MicroBlocks')}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             {t(
@@ -288,8 +288,8 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
         <div className="max-w-[1380px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <span>
             {t(
-              'MicroBlocks Studio · Catalogue de 12 projets Smalltalk (.ubp)',
-              'MicroBlocks Studio · Catalog of 12 Smalltalk (.ubp) projects'
+              'Projets QliiC pour MicroBlocks · Catalogue de 12 projets Smalltalk (.ubp)',
+              'QliiC Projects for MicroBlocks · Catalog of 12 Smalltalk (.ubp) projects'
             )}
           </span>
           <span className="font-mono tabular-nums">

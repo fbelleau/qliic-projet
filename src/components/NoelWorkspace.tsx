@@ -310,19 +310,19 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1380px] mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <button
             type="button"
             onClick={onBackToProjects}
-            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:text-blue-700 transition-colors"
+            className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:text-blue-700 transition-colors"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            MicroBlocks Studio
+            {t('Projets QliiC pour MicroBlocks', 'QliiC Projects for MicroBlocks')}
           </button>
 
           <nav
             aria-label={t('Navigation projet noel', 'noel project navigation')}
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
           >
             <button
               type="button"

@@ -27,15 +27,15 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:text-blue-700 transition-colors"
+            className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:text-blue-700 transition-colors"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            MicroBlocks Studio
+            {t('Projets QliiC pour MicroBlocks', 'QliiC Projects for MicroBlocks')}
           </button>
 
           <nav
             aria-label={t('Navigation projet', 'Project navigation')}
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
           >
             <button
               type="button"
