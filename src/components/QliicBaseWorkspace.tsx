@@ -11,6 +11,7 @@ import { HardwareWiringSection, WiringTableData } from './HardwareWiringSection'
 import { MontageStepsSection } from './MontageStepsSection';
 import { ProjectCustomMediaSection } from './ProjectCustomMediaSection';
 import { ProjectEditModal } from './ProjectEditModal';
+import { ProjectJsonControls } from './ProjectJsonControls';
 import { SafeHtmlContent } from './SafeHtmlContent';
 import { LanguageToggle } from './LanguageToggle';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -352,14 +353,19 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsEditOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              <span>{t('Modifier le projet', 'Edit project')}</span>
-            </button>
+            <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>{t('Modifier le projet', 'Edit project')}</span>
+                </button>
+              </div>
+              <ProjectJsonControls projectId="qliic-base" />
+            </div>
           </div>
         </section>
 

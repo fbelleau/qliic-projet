@@ -13,16 +13,15 @@ import {
   X,
 } from 'lucide-react';
 import { Language, useLanguage } from '../contexts/LanguageContext';
-import { processImportedImageFile } from '../contexts/ProjectCustomizationsContext';
+import {
+  MontageStep,
+  processImportedImageFile,
+  useProjectCustomizations,
+} from '../contexts/ProjectCustomizationsContext';
 import { BasicHtmlEditor } from './BasicHtmlEditor';
 import { SafeHtmlContent } from './SafeHtmlContent';
 
-export interface MontageStep {
-  id: string;
-  title: string;
-  description: string;
-  blocksImage?: string;
-}
+export type { MontageStep };
 
 interface MontageStepsSectionProps {
   projectId: string;
@@ -73,40 +72,13 @@ function createDefaultSteps(lang: Language): MontageStep[] {
   ];
 }
 
-function storageKeyFor(projectId: string): string {
-  return `microblocks_montage_steps_v2_${projectId}`;
-}
-
-function loadSavedSteps(projectId: string): MontageStep[] | null {
-  try {
-    const raw = window.localStorage.getItem(storageKeyFor(projectId));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed
-        .filter((item) => item && typeof item === 'object')
-        .map((item, idx) => ({
-          id: typeof item.id === 'string' && item.id ? item.id : `saved-${idx + 1}`,
-          title: typeof item.title === 'string' ? item.title : '',
-          description: typeof item.description === 'string' ? item.description : '',
-          blocksImage: typeof item.blocksImage === 'string' ? item.blocksImage : undefined,
-        }));
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-  return null;
-}
-
 export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
   projectId,
   projectName,
   initialSteps,
 }) => {
   const { lang, t } = useLanguage();
-  const [customSteps, setCustomSteps] = useState<MontageStep[] | null>(() =>
-    loadSavedSteps(projectId)
-  );
+  const { getSteps, hasCustomSteps, saveSteps, resetSteps } = useProjectCustomizations();
   const [editingAll, setEditingAll] = useState<boolean>(false);
   const [editingStepId, setEditingStepId] = useState<string | null>(null);
   const [uploadingStepId, setUploadingStepId] = useState<string | null>(null);
@@ -114,14 +86,15 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    setCustomSteps(loadSavedSteps(projectId));
     setEditingAll(false);
     setEditingStepId(null);
     setFullscreenStepIndex(null);
     setErrorMsg(null);
   }, [projectId]);
 
-  const steps = customSteps ?? initialSteps ?? createDefaultSteps(lang);
+  const savedSteps = getSteps(projectId);
+  const isLocallyCustomized = hasCustomSteps(projectId);
+  const steps = savedSteps ?? initialSteps ?? createDefaultSteps(lang);
 
   useEffect(() => {
     if (fullscreenStepIndex === null) return;
@@ -153,11 +126,9 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
   }, [fullscreenStepIndex, steps.length]);
 
   const persistSteps = (next: MontageStep[]) => {
-    setCustomSteps(next);
     setErrorMsg(null);
-    try {
-      window.localStorage.setItem(storageKeyFor(projectId), JSON.stringify(next));
-    } catch {
+    const result = saveSteps(projectId, next);
+    if (!result.ok) {
       setErrorMsg(
         t(
           'Espace de stockage local saturé : utilisez des images plus légères pour sauvegarder toutes les étapes.',
@@ -238,15 +209,10 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
   };
 
   const handleReset = () => {
-    setCustomSteps(null);
+    resetSteps(projectId);
     setEditingAll(false);
     setEditingStepId(null);
     setErrorMsg(null);
-    try {
-      window.localStorage.removeItem(storageKeyFor(projectId));
-    } catch {
-      // Ignore storage removal errors
-    }
   };
 
   const totalFormatted = String(steps.length).padStart(2, '0');
@@ -274,7 +240,7 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {customSteps && (
+          {isLocallyCustomized && (
             <button
               type="button"
               onClick={handleReset}

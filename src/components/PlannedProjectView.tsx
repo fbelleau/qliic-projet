@@ -7,6 +7,7 @@ import { LanguageToggle } from './LanguageToggle';
 import { MontageStepsSection } from './MontageStepsSection';
 import { ProjectCustomMediaSection } from './ProjectCustomMediaSection';
 import { ProjectEditModal } from './ProjectEditModal';
+import { ProjectJsonControls } from './ProjectJsonControls';
 import { SafeHtmlContent } from './SafeHtmlContent';
 
 interface PlannedProjectViewProps {
@@ -155,6 +156,10 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
               <Pencil className="w-3.5 h-3.5" />
               <span>{t('Modifier le projet', 'Edit project')}</span>
             </button>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100">
+            <ProjectJsonControls projectId={project.id} />
           </div>
 
           <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center gap-3">

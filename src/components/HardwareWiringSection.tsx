@@ -1,18 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import {
+  useProjectCustomizations,
+  WiringTableData,
+} from '../contexts/ProjectCustomizationsContext';
+import { WiringTableRow } from '../lib/projectBundle';
 
-export interface WiringTableRow {
-  id: string;
-  col1: string;
-  col2: string;
-  col3: string;
-}
-
-export interface WiringTableData {
-  headers: [string, string, string];
-  rows: WiringTableRow[];
-}
+export type { WiringTableData, WiringTableRow };
 
 interface HardwareWiringSectionProps {
   id?: string;
@@ -23,44 +18,6 @@ interface HardwareWiringSectionProps {
   imageAlt: string;
   imageCaption: React.ReactNode;
   defaultTable: WiringTableData;
-}
-
-function storageKeyFor(projectId: string): string {
-  return `microblocks_wiring_table_v1_${projectId}`;
-}
-
-function loadSavedTable(projectId: string): WiringTableData | null {
-  try {
-    const raw = window.localStorage.getItem(storageKeyFor(projectId));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (
-      parsed &&
-      Array.isArray(parsed.headers) &&
-      parsed.headers.length === 3 &&
-      Array.isArray(parsed.rows) &&
-      parsed.rows.length > 0
-    ) {
-      return {
-        headers: [
-          String(parsed.headers[0] ?? ''),
-          String(parsed.headers[1] ?? ''),
-          String(parsed.headers[2] ?? ''),
-        ],
-        rows: parsed.rows
-          .filter((r: unknown) => r && typeof r === 'object')
-          .map((r: Record<string, unknown>, idx: number) => ({
-            id: typeof r.id === 'string' && r.id ? r.id : `row-${idx + 1}`,
-            col1: String(r.col1 ?? ''),
-            col2: String(r.col2 ?? ''),
-            col3: String(r.col3 ?? ''),
-          })),
-      };
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-  return null;
 }
 
 export const HardwareWiringSection: React.FC<HardwareWiringSectionProps> = ({
@@ -74,25 +31,20 @@ export const HardwareWiringSection: React.FC<HardwareWiringSectionProps> = ({
   defaultTable,
 }) => {
   const { t } = useLanguage();
-  const [customTable, setCustomTable] = useState<WiringTableData | null>(() =>
-    loadSavedTable(projectId)
-  );
+  const { getWiringTable, hasCustomWiringTable, saveWiringTable, resetWiringTable } =
+    useProjectCustomizations();
   const [isEditing, setIsEditing] = useState<boolean>(false);
 
   useEffect(() => {
-    setCustomTable(loadSavedTable(projectId));
     setIsEditing(false);
   }, [projectId]);
 
-  const tableData = customTable ?? defaultTable;
+  const savedTable = getWiringTable(projectId);
+  const isLocallyCustomized = hasCustomWiringTable(projectId);
+  const tableData = savedTable ?? defaultTable;
 
   const persistTable = (next: WiringTableData) => {
-    setCustomTable(next);
-    try {
-      window.localStorage.setItem(storageKeyFor(projectId), JSON.stringify(next));
-    } catch {
-      // Ignore storage write errors
-    }
+    saveWiringTable(projectId, next);
   };
 
   const handleHeaderChange = (colIndex: 0 | 1 | 2, value: string) => {
@@ -138,13 +90,8 @@ export const HardwareWiringSection: React.FC<HardwareWiringSectionProps> = ({
   };
 
   const handleReset = () => {
-    setCustomTable(null);
+    resetWiringTable(projectId);
     setIsEditing(false);
-    try {
-      window.localStorage.removeItem(storageKeyFor(projectId));
-    } catch {
-      // Ignore storage removal errors
-    }
   };
 
   return (
@@ -175,7 +122,7 @@ export const HardwareWiringSection: React.FC<HardwareWiringSectionProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {customTable && (
+            {isLocallyCustomized && (
               <button
                 type="button"
                 onClick={handleReset}
