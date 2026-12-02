@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Download } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { buildMicroBlocksUrl } from '../lib/microblocksUrl';
 import { BlockId, GeneratedUbp, UbpModuleKey } from '../types/microblocks';
 
 interface SmalltalkViewerProps {
@@ -109,6 +110,7 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<UbpModuleKey>('all');
   const [copied, setCopied] = useState(false);
+  const microBlocksUrl = useMemo(() => buildMicroBlocksUrl(ubp.fullSource), [ubp.fullSource]);
 
   const displayedView = useMemo(() => {
     if (activeTab === 'all') {
@@ -159,7 +161,6 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
 
   return (
     <section
-      id="code-smalltalk"
       className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col h-full"
     >
       {/* Header */}
@@ -176,7 +177,17 @@ export const SmalltalkViewer: React.FC<SmalltalkViewerProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            href={microBlocksUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{t('Ouvrir dans MicroBlocks', 'Open in MicroBlocks')}</span>
+          </a>
+
           <button
             type="button"
             onClick={handleCopy}

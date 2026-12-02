@@ -4,126 +4,16 @@ import {
   QliicBlockId,
   QliicBlockLineMapping,
 } from '../types/qliicBase';
+import { OFFICIAL_OLED_GRAPHICS_UBL } from './oledGraphicsUbl';
 
 export const DEFAULT_QLIIC_CONFIG: QliicBaseConfig = {
   buttonPin: 13,
   potPin: 34,
   ledPin: 2,
   oledAddress: '0x3C',
-  startupWaitSeconds: 30,
+  startupWaitSeconds: 3,
   bleId: 'QLC',
 };
-
-const OLED_MODULE = `module 'OLED Graphics' Output
-author 'MicroBlocks'
-version 1 0
-description 'Pilote I2C OLED monochrome SSD1306 (128x64) pour QliiC.'
-variables _oled_addr _oled_w _oled_h _oled_pages _oled_buf
-
-  spec ' ' 'OLEDInit_I2C' 'initialiser OLED I2C adr _ largeur _ hauteur _' 'num num num' 60 128 64
-  spec ' ' 'OLEDClear' 'effacer ecran OLED'
-  spec ' ' 'OLEDwrite' 'OLED ecrire _ a x _ y _ inverse _' 'str num num bool' 'QliiC' 0 8 false
-  spec ' ' 'OLEDShowGDBuffer' 'afficher tampon OLED'
-  spec ' ' '_oled_cmd' '_oled envoyer commande _' 'num' 174
-
-to _oled_cmd cmd {
-  '[sensors:i2cWrite]' _oled_addr ('[data:makeList]' 0 cmd)
-}
-
-to OLEDInit_I2C addr width height {
-  _oled_addr = addr
-  _oled_w = width
-  _oled_h = height
-  _oled_pages = (height / 8)
-  _oled_buf = (newByteArray (width * _oled_pages))
-  _oled_cmd 174
-  _oled_cmd 213
-  _oled_cmd 128
-  _oled_cmd 168
-  _oled_cmd (height - 1)
-  _oled_cmd 211
-  _oled_cmd 0
-  _oled_cmd 64
-  _oled_cmd 141
-  _oled_cmd 20
-  _oled_cmd 32
-  _oled_cmd 0
-  _oled_cmd 161
-  _oled_cmd 200
-  _oled_cmd 218
-  _oled_cmd 18
-  _oled_cmd 129
-  _oled_cmd 207
-  _oled_cmd 217
-  _oled_cmd 241
-  _oled_cmd 219
-  _oled_cmd 64
-  _oled_cmd 164
-  _oled_cmd 166
-  _oled_cmd 175
-  OLEDClear
-  OLEDShowGDBuffer
-}
-
-to OLEDClear {
-  atPut 'all' _oled_buf 0
-}
-
-to OLEDwrite texte x y inverse {
-  local 'page' (y / 8)
-  if (or (page < 0) (page >= _oled_pages)) { return }
-  local 'col' x
-  for i (size texte) {
-    local 'ch' (at i texte)
-    local 'glyph' ('[misc:shapeforChar]' ch)
-    for c 5 {
-      if (and (col >= 0) (col < _oled_w)) {
-        local 'bits' ((glyph >> ((c - 1) * 5)) & 31)
-        if inverse { bits = (bits ^ 255) }
-        atPut ((page * _oled_w) + col + 1) _oled_buf bits
-      }
-      col += 1
-    }
-    col += 1
-  }
-}
-
-to OLEDShowGDBuffer {
-  _oled_cmd 33
-  _oled_cmd 0
-  _oled_cmd (_oled_w - 1)
-  _oled_cmd 34
-  _oled_cmd 0
-  _oled_cmd (_oled_pages - 1)
-  local 'chunk' (newByteArray 17)
-  atPut 1 chunk 64
-  local 'idx' 1
-  local 'total' (size _oled_buf)
-  repeatUntil (idx > total) {
-    for k 16 {
-      if ((idx + k - 1) <= total) {
-        atPut (k + 1) chunk (at (idx + k - 1) _oled_buf)
-      }
-    }
-    '[sensors:i2cWrite]' _oled_addr chunk
-    idx += 16
-  }
-}`;
-
-const BLE_ID_MODULE = `module 'BLE Identity' Comm
-author 'MicroBlocks'
-version 1 0
-description 'Recupere l''identifiant Bluetooth BLE a 3 lettres de la carte MicroBlocks.'
-
-  spec 'r' 'ble_id_3' 'identifiant Bluetooth (3 lettres)'
-
-to ble_id_3 {
-  local 'nom' ('[ble:id]')
-  if ((size nom) >= 3) {
-    return ('[data:copyFromTo]' nom ((size nom) - 2) (size nom))
-  }
-  return nom
-}`;
 
 export function generateQliicBaseUbp(
   config: QliicBaseConfig,
@@ -134,7 +24,7 @@ export function generateQliicBaseUbp(
   const btnPin = Math.max(0, Math.round(config.buttonPin));
   const potPin = Math.max(0, Math.round(config.potPin));
   const ledPin = Math.max(0, Math.round(config.ledPin));
-  const oledAddrDec = config.oledAddress === '0x3D' ? 61 : 60;
+  const oledAddrHex = config.oledAddress === '0x3D' ? '3D' : '3C';
   const bootMs = Math.max(1, Math.round(config.startupWaitSeconds)) * 1000;
 
   const mainLines: string[] = [];
@@ -147,34 +37,47 @@ export function generateQliicBaseUbp(
 
   push('module main');
   push('author MicroBlocks');
-  push('version 1 1');
+  push('version 1 0');
+  push("depends 'OLED Graphics'");
   push(
-    `description 'Projet qliic-base : ecran QliiC + ID BLE 3 lettres (${config.startupWaitSeconds} s), B${btnPin}: 0/1 (pull-up), P${potPin}: 0-1024 et clignotement LED pin ${ledPin} en ms.'`
+    `description 'Projet QliiC : qliic-base V1. Allumer une LED quand le bouton est presse et controler sa vitesse de clignotement avec le potentiometre. Afficher les valeurs des capteurs sur l''ecran OLED.'`
   );
-  push('variables ble_id btn pot pret');
+  push('variables btn pot pret');
   push('');
 
-  // Task 1: Boot splash (QliiC + 3-letter BLE ID for 30s) + continuous OLED B13/P34
-  push('script 40 40 {');
+  const script1StartIdx = mainLines.length;
+  // Task 1: Exact GP Scripts program for qliic-base V1
+  push('script 761 131 {');
   const startL = push('whenStarted');
   blockRanges.when_started = { start: startL, end: startL };
 
-  push('pret = (booleanConstant false)');
-  const oledInitL = push(`OLEDInit_I2C ${oledAddrDec} 128 64`);
+  const commentStart = push("comment 'Projet QliiC : qliic-base V1");
+  push('');
+  push('Allumer un LED quand le bouton est pressé et contrôler ');
+  push('sa vitesse de clignotement avec le potentiomètre. ');
+  const commentEnd = push("Afficher les valeurs des cateurs sur l''écran OLED.'");
+  blockRanges.program_comment = { start: commentStart, end: commentEnd };
+
+  const pretFalseL = push('pret = (booleanConstant false)');
+  blockRanges.boot_pret_false = { start: pretFalseL, end: pretFalseL };
+
+  const oledInitL = push(`OLEDInit_I2C 'OLED_0.96in' '${oledAddrHex}' '-' false`);
   blockRanges.oled_init = { start: oledInitL, end: oledInitL };
 
-  const bleL = push('ble_id = (ble_id_3)');
-  blockRanges.boot_ble_id = { start: bleL, end: bleL };
+  const writeQliicL = push("OLEDwrite 'QliiC' 0 8 false");
+  blockRanges.boot_write_qliic = { start: writeQliicL, end: writeQliicL };
 
-  const bootStart = push('OLEDClear');
-  push("OLEDwrite 'QliiC' 0 8 false");
-  push("OLEDwrite ('[data:join]' 'BLE: ' ble_id) 0 32 false");
-  const bootEnd = push('OLEDShowGDBuffer');
-  blockRanges.boot_oled_show = { start: bootStart, end: bootEnd };
+  const writeBleL = push("OLEDwrite ('[data:join]' 'BLE: ' ('[misc:bleID]')) 0 32 false");
+  blockRanges.boot_write_ble = { start: writeBleL, end: writeBleL };
 
-  const wait30Start = push(`waitMillis ${bootMs}`);
-  const wait30End = push('pret = (booleanConstant true)');
-  blockRanges.boot_wait_30s = { start: wait30Start, end: wait30End };
+  const wait3L = push(`waitMillis ${bootMs}`);
+  blockRanges.boot_wait_3s = { start: wait3L, end: wait3L };
+
+  const clearBootL = push('OLEDclear');
+  blockRanges.boot_oled_clear = { start: clearBootL, end: clearBootL };
+
+  const pretTrueL = push('pret = (booleanConstant true)');
+  blockRanges.boot_pret_true = { start: pretTrueL, end: pretTrueL };
 
   const foreverStart = push('forever {');
 
@@ -188,17 +91,11 @@ export function generateQliicBaseUbp(
   const potL = push(`  pot = (analogReadOp ${potPin})`);
   blockRanges.pot_read = { start: potL, end: potL };
 
-  const clearL = push('  OLEDClear');
-  blockRanges.oled_clear = { start: clearL, end: clearL };
-
   const line1L = push(`  OLEDwrite ('[data:join]' 'B${btnPin}: ' btn) 0 8 false`);
   blockRanges.oled_line1 = { start: line1L, end: line1L };
 
   const line2L = push(`  OLEDwrite ('[data:join]' 'P${potPin}: ' pot) 0 32 false`);
   blockRanges.oled_line2 = { start: line2L, end: line2L };
-
-  const showL = push('  OLEDShowGDBuffer');
-  blockRanges.oled_show = { start: showL, end: showL };
 
   const waitL = push('  waitMillis 50');
   blockRanges.poll_wait = { start: waitL, end: waitL };
@@ -209,11 +106,13 @@ export function generateQliicBaseUbp(
   push('');
 
   // Task 2: LED Pin 2 blink in ms according to potentiometer when button pressed
-  push('script 40 420 {');
+  push('script 1517 153 {');
   const ledStart = push('whenStarted');
   blockRanges.led_when_started = { start: ledStart, end: ledStart };
 
-  push(`digitalWriteOp ${ledPin} false`);
+  const ledInitOffL = push(`digitalWriteOp ${ledPin} false`);
+  blockRanges.led_init_off = { start: ledInitOffL, end: ledInitOffL };
+
   const ledReadyStart = push('repeatUntil pret {');
   push('  waitMillis 100');
   const ledReadyEnd = push('}');
@@ -225,22 +124,27 @@ export function generateQliicBaseUbp(
   const onL = push(`    digitalWriteOp ${ledPin} true`);
   blockRanges.led_blink_on = { start: onL, end: onL };
 
-  const waitOnStart = push('    if (pot > 0) {');
-  const waitOnMid = push('      waitMillis pot');
-  blockRanges.led_blink_wait_on = { start: waitOnStart, end: waitOnMid };
+  const ifPotStart = push('    if (pot > 0) {');
+  const waitOnL = push('      waitMillis pot');
+  blockRanges.led_blink_wait_on = { start: waitOnL, end: waitOnL };
 
   const offL = push(`      digitalWriteOp ${ledPin} false`);
   blockRanges.led_blink_off = { start: offL, end: offL };
 
-  const waitOffStart = push('      waitMillis pot');
+  const waitOffL = push('      waitMillis pot');
+  blockRanges.led_blink_wait_off = { start: waitOffL, end: waitOffL };
+
   push('    } else {');
-  push('      waitMillis 20');
-  const waitOffEnd = push('    }');
-  blockRanges.led_blink_wait_off = { start: waitOffStart, end: waitOffEnd };
+  const elseWaitPotL = push('      waitMillis 20');
+  blockRanges.led_else_wait_pot = { start: elseWaitPotL, end: elseWaitPotL };
+  const ifPotEnd = push('    }');
+  blockRanges.led_if_pot = { start: ifPotStart, end: ifPotEnd };
 
   push('  } else {');
-  push(`    digitalWriteOp ${ledPin} false`);
-  push('    waitMillis 20');
+  const elseOffL = push(`    digitalWriteOp ${ledPin} false`);
+  blockRanges.led_else_off = { start: elseOffL, end: elseOffL };
+  const elseWaitBtnL = push('    waitMillis 20');
+  blockRanges.led_else_wait_btn = { start: elseWaitBtnL, end: elseWaitBtnL };
   const ledIfEnd = push('  }');
   blockRanges.led_if_btn = { start: ledIfStart, end: ledIfEnd };
 
@@ -249,20 +153,24 @@ export function generateQliicBaseUbp(
   push('}');
 
   const mainSource = mainLines.join('\n');
-  const fullSource = `${mainSource}\n\n\n${OLED_MODULE}\n\n\n${BLE_ID_MODULE}`;
+  const scriptsOnly = mainLines.slice(script1StartIdx).join('\n');
+
+  // MicroBlocksExchange format for https://microblocks.fun/run/microblocks.html#scripts=...
+  const scriptsSource = `depends 'OLED Graphics'\n\n${scriptsOnly}`;
+
+  const fullSource = `${mainSource}\n\n\n${OFFICIAL_OLED_GRAPHICS_UBL}`;
 
   const mainCount = mainSource.split('\n').length;
   const oledStart = mainCount + 3;
-  const oledCount = OLED_MODULE.split('\n').length;
-  const bleStart = oledStart + oledCount + 2;
-  const bleCount = BLE_ID_MODULE.split('\n').length;
+  const oledCount = OFFICIAL_OLED_GRAPHICS_UBL.split('\n').length;
 
   const r = (id: QliicBlockId) => blockRanges[id] ?? { start: 1, end: 1 };
 
   const catControl = tr('Contrôle', 'Control');
-  const catOled = tr('Écran OLED', 'OLED Display');
+  const catOled = tr('OLED Graphics (Sorties)', 'OLED Graphics (Output)');
   const catPins = tr('Broches / Sorties', 'Pins / Outputs');
-  const catBle = tr('Bluetooth BLE', 'Bluetooth BLE');
+  const catVar = tr('Variables', 'Variables');
+  const catComment = tr('Commentaire', 'Comment');
 
   const blockMappings: Record<QliicBlockId, QliicBlockLineMapping> = {
     when_started: {
@@ -270,75 +178,116 @@ export function generateQliicBaseUbp(
       label: tr('Tâche 1 : au démarrage', 'Task 1: when started'),
       category: catControl,
       summary: tr(
-        'Lance l’écran de démarrage QliiC + ID BLE puis la boucle d’affichage continu.',
-        'Launches the QliiC + BLE ID startup screen, then enters the continuous display loop.'
+        'Lance l’écran de démarrage QliiC + BLE id puis la boucle d’affichage continu.',
+        'Launches the QliiC + BLE id startup screen, then enters the continuous display loop.'
       ),
       startLine: r('when_started').start,
       endLine: r('when_started').end,
     },
+    program_comment: {
+      blockId: 'program_comment',
+      label: tr('commentaire : Projet QliiC : qliic-base V1', 'comment: Projet QliiC : qliic-base V1'),
+      category: catComment,
+      summary: tr(
+        'Note descriptive intégrée directement dans le script MicroBlocks qliic-base V1.',
+        'Descriptive note embedded directly in the qliic-base V1 MicroBlocks script.'
+      ),
+      startLine: r('program_comment').start,
+      endLine: r('program_comment').end,
+    },
+    boot_pret_false: {
+      blockId: 'boot_pret_false',
+      label: tr('mettre pret à faux', 'set pret to false'),
+      category: catVar,
+      summary: tr(
+        'Verrouille la tâche 2 (LED) pendant l’affichage de l’écran de démarrage.',
+        'Holds Task 2 (LED) inactive while the startup screen is displayed.'
+      ),
+      startLine: r('boot_pret_false').start,
+      endLine: r('boot_pret_false').end,
+    },
     oled_init: {
       blockId: 'oled_init',
       label: tr(
-        `initialiser OLED I2C ${config.oledAddress} (128×64)`,
-        `init I2C OLED ${config.oledAddress} (128×64)`
+        `OLED Graphics : initialiser i2c OLED_0.96in adresse(hex) ${oledAddrHex}`,
+        `OLED Graphics: initialize i2c OLED_0.96in address(hex) ${oledAddrHex}`
       ),
       category: catOled,
       summary: tr(
-        `Initialise le contrôleur SSD1306 à l’adresse ${config.oledAddress} (${oledAddrDec}).`,
-        `Initializes the SSD1306 controller at I2C address ${config.oledAddress} (${oledAddrDec}).`
+        `Initialise l’écran OLED 0.96" SSD1306 via OLED Graphics à l’adresse hex ${oledAddrHex} (reset '-', flip false).`,
+        `Initializes the 0.96" SSD1306 OLED via OLED Graphics at hex address ${oledAddrHex} (reset '-', flip false).`
       ),
       startLine: r('oled_init').start,
       endLine: r('oled_init').end,
     },
-    boot_ble_id: {
-      blockId: 'boot_ble_id',
-      label: tr(
-        'ble_id ← identifiant Bluetooth (3 lettres)',
-        'ble_id ← Bluetooth ID (3 letters)'
-      ),
-      category: catBle,
+    boot_write_qliic: {
+      blockId: 'boot_write_qliic',
+      label: tr('écrire « QliiC » à x 0 y 8 inversé faux', 'write "QliiC" at x 0 y 8 inverse false'),
+      category: catOled,
       summary: tr(
-        'Récupère l’identifiant Bluetooth à 3 lettres de la carte MicroBlocks.',
-        'Retrieves the 3-letter Bluetooth ID of the MicroBlocks board.'
+        'Affiche « QliiC » sur la première ligne de l’écran OLED.',
+        'Displays "QliiC" on the first row of the OLED screen.'
       ),
-      startLine: r('boot_ble_id').start,
-      endLine: r('boot_ble_id').end,
+      startLine: r('boot_write_qliic').start,
+      endLine: r('boot_write_qliic').end,
     },
-    boot_oled_show: {
-      blockId: 'boot_oled_show',
+    boot_write_ble: {
+      blockId: 'boot_write_ble',
       label: tr(
-        'OLED afficher « QliiC » et « BLE: XXX »',
-        'OLED display "QliiC" and "BLE: XXX"'
+        'écrire (joindre « BLE:  » + BLE id) à x 0 y 32 inversé faux',
+        'write (join "BLE: " + BLE id) at x 0 y 32 inverse false'
       ),
       category: catOled,
       summary: tr(
-        'Affiche le nom QliiC et l’identifiant Bluetooth à 3 lettres au démarrage.',
-        'Displays QliiC and the 3-letter Bluetooth ID at startup.'
+        'Lit l’identifiant Bluetooth avec le bloc natif Input « BLE id » ([misc:bleID]) et l’affiche sur la ligne 2.',
+        'Reads the Bluetooth ID via the native Input "BLE id" block ([misc:bleID]) and displays it on row 2.'
       ),
-      startLine: r('boot_oled_show').start,
-      endLine: r('boot_oled_show').end,
+      startLine: r('boot_write_ble').start,
+      endLine: r('boot_write_ble').end,
     },
-    boot_wait_30s: {
-      blockId: 'boot_wait_30s',
+    boot_wait_3s: {
+      blockId: 'boot_wait_3s',
       label: tr(
-        `attendre ${bootMs} ms (${config.startupWaitSeconds} s)`,
-        `wait ${bootMs} ms (${config.startupWaitSeconds} s)`
+        `attendre ${bootMs} millisecondes (${config.startupWaitSeconds} s)`,
+        `wait ${bootMs} millisecs (${config.startupWaitSeconds} s)`
       ),
       category: catControl,
       summary: tr(
-        `Maintient l’écran QliiC + ID BLE pendant ${config.startupWaitSeconds} secondes avant la mesure.`,
-        `Holds the QliiC + BLE ID splash screen for ${config.startupWaitSeconds} seconds before live monitoring.`
+        `Maintient l’écran QliiC + BLE id pendant ${config.startupWaitSeconds} secondes.`,
+        `Holds the QliiC + BLE id splash screen for ${config.startupWaitSeconds} seconds.`
       ),
-      startLine: r('boot_wait_30s').start,
-      endLine: r('boot_wait_30s').end,
+      startLine: r('boot_wait_3s').start,
+      endLine: r('boot_wait_3s').end,
+    },
+    boot_oled_clear: {
+      blockId: 'boot_oled_clear',
+      label: tr('OLED Graphics : effacer (OLEDclear)', 'OLED Graphics: clear (OLEDclear)'),
+      category: catOled,
+      summary: tr(
+        'Efface l’écran OLED après les 3 secondes de démarrage avant d’afficher B13 et P34.',
+        'Clears the OLED display after the 3-second startup screen before showing B13 and P34.'
+      ),
+      startLine: r('boot_oled_clear').start,
+      endLine: r('boot_oled_clear').end,
+    },
+    boot_pret_true: {
+      blockId: 'boot_pret_true',
+      label: tr('mettre pret à vrai', 'set pret to true'),
+      category: catVar,
+      summary: tr(
+        'Débloque la tâche 2 (clignotement LED) maintenant que le démarrage est terminé.',
+        'Unlocks Task 2 (LED blinking) now that startup is complete.'
+      ),
+      startLine: r('boot_pret_true').start,
+      endLine: r('boot_pret_true').end,
     },
     forever_loop: {
       blockId: 'forever_loop',
       label: tr('répéter indéfiniment (OLED)', 'forever (OLED)'),
       category: catControl,
       summary: tr(
-        `Lit en continu le bouton B${btnPin} (pull-up) et le potentiomètre P${potPin}.`,
-        `Continuously reads button B${btnPin} (pull-up) and potentiometer P${potPin}.`
+        `Lit en continu le bouton B${btnPin} (pull-up) et le potentiomètre P${potPin} puis met à jour l’OLED.`,
+        `Continuously reads button B${btnPin} (pull-up) and potentiometer P${potPin}, then updates the OLED.`
       ),
       startLine: r('forever_loop').start,
       endLine: r('forever_loop').end,
@@ -346,79 +295,63 @@ export function generateQliicBaseUbp(
     btn_read_pullup: {
       blockId: 'btn_read_pullup',
       label: tr(
-        `btn ← 1 si non (broche ${btnPin} pull-up) sinon 0`,
-        `btn ← 1 if not (pin ${btnPin} pull-up) else 0`
+        `si non (broche numérique ${btnPin} up) → btn = 1 sinon btn = 0`,
+        `if not (digital pin ${btnPin} up) → btn = 1 else btn = 0`
       ),
       category: catPins,
       summary: tr(
-        `Active le pull-up interne sur GPIO ${btnPin} (actif bas vers GND) et renvoie 1 quand pressé.`,
-        `Enables internal pull-up on GPIO ${btnPin} (active low to GND) and returns 1 when pressed.`
+        `Active le pull-up interne ('up') sur la broche ${btnPin} : renvoie btn = 1 quand le bouton est pressé.`,
+        `Enables internal pull-up ('up') on pin ${btnPin}: sets btn = 1 when the button is pressed.`
       ),
       startLine: r('btn_read_pullup').start,
       endLine: r('btn_read_pullup').end,
     },
     pot_read: {
       blockId: 'pot_read',
-      label: tr(`pot ← lire analogique broche ${potPin}`, `pot ← read analog pin ${potPin}`),
+      label: tr(`mettre pot à lire broche analogique ${potPin}`, `set pot to analog pin ${potPin}`),
       category: catPins,
       summary: tr(
-        `Lit le potentiomètre (0 à 1024) pour l’affichage P${potPin} et la vitesse de clignotement.`,
-        `Reads the potentiometer (0 to 1024) for the P${potPin} display and blink speed.`
+        `Lit le potentiomètre (broche ${potPin}) pour l’affichage OLED et le délai en ms.`,
+        `Reads the potentiometer (pin ${potPin}) for the OLED readout and blink delay in ms.`
       ),
       startLine: r('pot_read').start,
       endLine: r('pot_read').end,
     },
-    oled_clear: {
-      blockId: 'oled_clear',
-      label: tr('effacer écran OLED', 'clear OLED display'),
-      category: catOled,
-      summary: tr(
-        'Vide le tampon graphique avant d’écrire les deux lignes.',
-        'Clears the graphics buffer before writing both lines.'
-      ),
-      startLine: r('oled_clear').start,
-      endLine: r('oled_clear').end,
-    },
     oled_line1: {
       blockId: 'oled_line1',
-      label: tr(`OLED ligne 1 : « B${btnPin}: 0/1 »`, `OLED line 1: "B${btnPin}: 0/1"`),
+      label: tr(
+        `écrire (joindre « B${btnPin}:  » btn) à x 0 y 8 inversé faux`,
+        `write (join "B${btnPin}: " btn) at x 0 y 8 inverse false`
+      ),
       category: catOled,
       summary: tr(
-        `Affiche B${btnPin}: 0 (relâché) ou B${btnPin}: 1 (pressé) sur la première ligne.`,
-        `Displays B${btnPin}: 0 (released) or B${btnPin}: 1 (pressed) on line 1.`
+        `Affiche l’état du bouton B${btnPin}: 0 ou 1 sur la première ligne de l’OLED.`,
+        `Displays button state B${btnPin}: 0 or 1 on line 1 of the OLED.`
       ),
       startLine: r('oled_line1').start,
       endLine: r('oled_line1').end,
     },
     oled_line2: {
       blockId: 'oled_line2',
-      label: tr(`OLED ligne 2 : « P${potPin}: 0..1024 »`, `OLED line 2: "P${potPin}: 0..1024"`),
+      label: tr(
+        `écrire (joindre « P${potPin}:  » pot) à x 0 y 32 inversé faux`,
+        `write (join "P${potPin}: " pot) at x 0 y 32 inverse false`
+      ),
       category: catOled,
       summary: tr(
-        'Affiche la valeur du potentiomètre sur la deuxième ligne de l’OLED.',
-        'Displays the potentiometer value on line 2 of the OLED.'
+        `Affiche la valeur du potentiomètre P${potPin} sur la deuxième ligne de l’OLED.`,
+        `Displays potentiometer value P${potPin} on line 2 of the OLED.`
       ),
       startLine: r('oled_line2').start,
       endLine: r('oled_line2').end,
-    },
-    oled_show: {
-      blockId: 'oled_show',
-      label: tr('afficher tampon OLED', 'show OLED buffer'),
-      category: catOled,
-      summary: tr(
-        'Envoie le tampon complet vers le contrôleur SSD1306 par bus I2C.',
-        'Sends the full buffer to the SSD1306 controller over the I2C bus.'
-      ),
-      startLine: r('oled_show').start,
-      endLine: r('oled_show').end,
     },
     poll_wait: {
       blockId: 'poll_wait',
       label: tr('attendre 50 millisecondes', 'wait 50 millisecs'),
       category: catControl,
       summary: tr(
-        'Rafraîchit l’écran OLED 20 fois par seconde sans bloquer la tâche LED.',
-        'Refreshes the OLED display 20 times per second without blocking the LED task.'
+        'Pause de 50 ms entre deux rafraîchissements de l’écran OLED.',
+        '50 ms delay between OLED screen refreshes.'
       ),
       startLine: r('poll_wait').start,
       endLine: r('poll_wait').end,
@@ -428,22 +361,30 @@ export function generateQliicBaseUbp(
       label: tr('Tâche 2 : au démarrage (LED)', 'Task 2: when started (LED)'),
       category: catControl,
       summary: tr(
-        `Démarre la tâche parallèle dédiée au clignotement de la LED sur GPIO ${ledPin}.`,
-        `Starts the parallel task dedicated to blinking the LED on GPIO ${ledPin}.`
+        `Démarre la tâche parallèle dédiée à la LED sur la broche ${ledPin}.`,
+        `Starts the parallel task dedicated to the LED on pin ${ledPin}.`
       ),
       startLine: r('led_when_started').start,
       endLine: r('led_when_started').end,
     },
+    led_init_off: {
+      blockId: 'led_init_off',
+      label: tr(`mettre broche numérique ${ledPin} à faux`, `set digital pin ${ledPin} to false`),
+      category: catPins,
+      summary: tr(
+        `S’assure que la LED broche ${ledPin} démarre éteinte.`,
+        `Ensures the LED on pin ${ledPin} starts turned off.`
+      ),
+      startLine: r('led_init_off').start,
+      endLine: r('led_init_off').end,
+    },
     led_wait_ready: {
       blockId: 'led_wait_ready',
-      label: tr(
-        `attendre fin des ${config.startupWaitSeconds} s (pret)`,
-        `wait for ${config.startupWaitSeconds} s boot (pret)`
-      ),
+      label: tr('répéter jusqu’à pret { attendre 100 ms }', 'repeat until pret { wait 100 ms }'),
       category: catControl,
       summary: tr(
-        'Maintient la LED éteinte tant que l’écran de démarrage QliiC est affiché.',
-        'Keeps the LED off while the QliiC startup splash screen is shown.'
+        `Attend que pret devienne vrai (fin des ${config.startupWaitSeconds} s de démarrage).`,
+        `Waits until pret becomes true (end of the ${config.startupWaitSeconds} s startup splash).`
       ),
       startLine: r('led_wait_ready').start,
       endLine: r('led_wait_ready').end,
@@ -453,55 +394,63 @@ export function generateQliicBaseUbp(
       label: tr('répéter indéfiniment (LED)', 'forever (LED)'),
       category: catControl,
       summary: tr(
-        `Pilote la LED broche ${ledPin} en parallèle de l’affichage OLED.`,
-        `Drives the LED on pin ${ledPin} in parallel with the OLED display.`
+        `Pilote la LED broche ${ledPin} en parallèle de la tâche OLED.`,
+        `Drives the LED on pin ${ledPin} in parallel with the OLED task.`
       ),
       startLine: r('led_forever').start,
       endLine: r('led_forever').end,
     },
     led_if_btn: {
       blockId: 'led_if_btn',
-      label: tr(
-        'si btn = 1 alors allumer/clignoter LED',
-        'if btn = 1 then turn on/blink LED'
-      ),
+      label: tr('si btn = 1 alors ... sinon ...', 'if btn = 1 then ... else ...'),
       category: catControl,
       summary: tr(
-        `Allume et fait clignoter la LED broche ${ledPin} tant que le bouton est pressé.`,
-        `Turns on and blinks the LED on pin ${ledPin} while the button is pressed.`
+        'Fait clignoter la LED tant que btn = 1, sinon la garde éteinte.',
+        'Blinks the LED while btn = 1, otherwise keeps it turned off.'
       ),
       startLine: r('led_if_btn').start,
       endLine: r('led_if_btn').end,
     },
     led_blink_on: {
       blockId: 'led_blink_on',
-      label: tr(`allumer LED broche ${ledPin}`, `turn on LED pin ${ledPin}`),
+      label: tr(`mettre broche numérique ${ledPin} à vrai`, `set digital pin ${ledPin} to true`),
       category: catPins,
       summary: tr(
-        `Met la broche ${ledPin} à l’état haut (LED allumée).`,
-        `Sets pin ${ledPin} HIGH (LED on).`
+        `Allume la LED sur la broche ${ledPin}.`,
+        `Turns ON the LED on pin ${ledPin}.`
       ),
       startLine: r('led_blink_on').start,
       endLine: r('led_blink_on').end,
+    },
+    led_if_pot: {
+      blockId: 'led_if_pot',
+      label: tr('si pot > 0 alors clignoter sinon attendre 20 ms', 'if pot > 0 then blink else wait 20 ms'),
+      category: catControl,
+      summary: tr(
+        'Fait clignoter la LED à la cadence pot ms si pot > 0, sinon la laisse allumée fixe.',
+        'Blinks the LED at pot ms intervals if pot > 0, otherwise keeps it solid ON.'
+      ),
+      startLine: r('led_if_pot').start,
+      endLine: r('led_if_pot').end,
     },
     led_blink_wait_on: {
       blockId: 'led_blink_wait_on',
       label: tr('attendre pot millisecondes (ON)', 'wait pot millisecs (ON)'),
       category: catControl,
       summary: tr(
-        'Durée d’allumage en millisecondes réglée par le potentiomètre (0 = allumé fixe).',
-        'ON duration in milliseconds controlled by the potentiometer (0 = solid ON).'
+        'Maintient la LED allumée pendant pot millisecondes.',
+        'Keeps the LED ON for pot milliseconds.'
       ),
       startLine: r('led_blink_wait_on').start,
       endLine: r('led_blink_wait_on').end,
     },
     led_blink_off: {
       blockId: 'led_blink_off',
-      label: tr(`éteindre LED broche ${ledPin}`, `turn off LED pin ${ledPin}`),
+      label: tr(`mettre broche numérique ${ledPin} à faux`, `set digital pin ${ledPin} to false`),
       category: catPins,
       summary: tr(
-        `Met la broche ${ledPin} à l’état bas pour la phase éteinte du clignotement.`,
-        `Sets pin ${ledPin} LOW for the OFF phase of the blink cycle.`
+        `Éteint la LED broche ${ledPin} pour la seconde moitié du cycle.`,
+        `Turns OFF the LED on pin ${ledPin} for the second half of the cycle.`
       ),
       startLine: r('led_blink_off').start,
       endLine: r('led_blink_off').end,
@@ -511,16 +460,50 @@ export function generateQliicBaseUbp(
       label: tr('attendre pot millisecondes (OFF)', 'wait pot millisecs (OFF)'),
       category: catControl,
       summary: tr(
-        'Durée d’extinction en millisecondes égale à la valeur du potentiomètre.',
-        'OFF duration in milliseconds equal to the potentiometer value.'
+        'Maintient la LED éteinte pendant pot millisecondes.',
+        'Keeps the LED OFF for pot milliseconds.'
       ),
       startLine: r('led_blink_wait_off').start,
       endLine: r('led_blink_wait_off').end,
+    },
+    led_else_wait_pot: {
+      blockId: 'led_else_wait_pot',
+      label: tr('attendre 20 millisecondes (pot = 0)', 'wait 20 millisecs (pot = 0)'),
+      category: catControl,
+      summary: tr(
+        'Quand pot = 0, attend 20 ms en laissant la LED allumée en continu.',
+        'When pot = 0, waits 20 ms while keeping the LED continuously ON.'
+      ),
+      startLine: r('led_else_wait_pot').start,
+      endLine: r('led_else_wait_pot').end,
+    },
+    led_else_off: {
+      blockId: 'led_else_off',
+      label: tr(`mettre broche numérique ${ledPin} à faux`, `set digital pin ${ledPin} to false`),
+      category: catPins,
+      summary: tr(
+        `Éteint la LED broche ${ledPin} lorsque le bouton n’est pas pressé.`,
+        `Turns OFF the LED on pin ${ledPin} when the button is released.`
+      ),
+      startLine: r('led_else_off').start,
+      endLine: r('led_else_off').end,
+    },
+    led_else_wait_btn: {
+      blockId: 'led_else_wait_btn',
+      label: tr('attendre 20 millisecondes (bouton relâché)', 'wait 20 millisecs (button released)'),
+      category: catControl,
+      summary: tr(
+        'Pause de 20 ms avant de revérifier l’état du bouton.',
+        'Waits 20 ms before checking the button state again.'
+      ),
+      startLine: r('led_else_wait_btn').start,
+      endLine: r('led_else_wait_btn').end,
     },
   };
 
   return {
     fullSource,
+    scriptsSource,
     sections: {
       main: {
         title: tr('module main (2 tâches)', 'module main (2 tasks)'),
@@ -529,16 +512,10 @@ export function generateQliicBaseUbp(
         content: mainSource,
       },
       oled: {
-        title: 'module OLED Graphics',
+        title: 'module OLED Graphics (v1.24)',
         startLine: oledStart,
         endLine: oledStart + oledCount - 1,
-        content: OLED_MODULE,
-      },
-      ble: {
-        title: 'module BLE Identity',
-        startLine: bleStart,
-        endLine: bleStart + bleCount - 1,
-        content: BLE_ID_MODULE,
+        content: OFFICIAL_OLED_GRAPHICS_UBL,
       },
     },
     blockMappings,

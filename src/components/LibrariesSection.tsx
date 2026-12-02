@@ -2,12 +2,12 @@ import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { MICROBLOCKS_LIBRARIES } from '../lib/ubpGenerator';
 import { OledAddress, OledResolution } from '../types/microblocks';
-import dhtOledWiringImg from '../assets/images/esp32_dht_oled_9v_1796067020586.jpg';
 
 interface LibrariesSectionProps {
   oledAddress: OledAddress;
   oledResolution: OledResolution;
   buttonPin: number;
+  customProjectImage?: string;
 }
 
 const LIBRARIES_EN: Record<
@@ -105,13 +105,8 @@ const LIBRARIES_EN: Record<
   },
 };
 
-export const LibrariesSection: React.FC<LibrariesSectionProps> = ({
-  oledAddress,
-  oledResolution,
-  buttonPin,
-}) => {
+export const LibrariesSection: React.FC<LibrariesSectionProps> = () => {
   const { isEn, t } = useLanguage();
-  const oledAddrDec = oledAddress === '0x3D' ? 61 : 60;
 
   return (
     <div className="space-y-10">
@@ -190,107 +185,11 @@ export const LibrariesSection: React.FC<LibrariesSectionProps> = ({
         </div>
       </section>
 
-      {/* Hardware I2C Wiring & Deployment */}
-      <section
-        id="cablage-i2c"
-        className="bg-white border border-slate-200 rounded-xl p-6 space-y-6"
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <figure className="lg:col-span-6 space-y-2.5">
-            <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-video">
-              <img
-                src={dhtOledWiringImg}
-                alt={t(
-                  `Montage ESP32 sur breadboard alimenté par pile 9 V, relié par câbles Dupont au capteur DHT20, à l’écran OLED I2C ${oledResolution} et au bouton poussoir Pin ${buttonPin}`,
-                  `ESP32 on breadboard powered by a 9V battery, wired with Dupont jumpers to a DHT20 sensor, ${oledResolution} I2C OLED display, and Pin ${buttonPin} push button`
-                )}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <figcaption className="text-xs text-slate-500 leading-relaxed">
-              {t(
-                'Montage ESP32 branché sur breadboard avec alimentation par ',
-                'ESP32 mounted on a breadboard powered by a '
-              )}
-              <span className="font-mono text-slate-700">{t('pile 9 V', '9V battery')}</span>
-              {t(' et câbles Dupont : capteur ', ' with Dupont wires: ')}
-              <span className="font-mono text-slate-700">DHT20</span> (I2C 0x38),{' '}
-              {t('écran ', 'display ')}
-              <span className="font-mono text-slate-700">OLED {oledResolution}</span> ({oledAddress})
-              {t(' et bouton poussoir (broche ', ' and push button (Pin ')}
-              <span className="font-mono text-slate-700">{buttonPin}</span>).
-            </figcaption>
-          </figure>
-
-          <div className="lg:col-span-6 space-y-3">
-            <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-              {t(
-                `Câblage matériel (Bus I2C + Bouton Pin ${buttonPin})`,
-                `Hardware Wiring (I2C Bus + Pin ${buttonPin} Button)`
-              )}
-            </h2>
-            <p className="text-sm text-slate-600">
-              {t('Le DHT20 et l’OLED partagent le bus I2C (', 'The DHT20 and OLED share the I2C bus (')}
-              <span className="font-mono text-slate-800">SDA</span> /{' '}
-              <span className="font-mono text-slate-800">SCL</span>
-              {t(
-                ') et le bouton poussoir déclenche le graphique sur la broche numérique ',
-                ') and the push button triggers the graph on digital Pin '
-              )}
-              <span className="font-mono text-slate-800">{buttonPin}</span>.
-            </p>
-
-            <div className="overflow-x-auto pt-1">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-4 font-semibold">{t('Signal', 'Signal')}</th>
-                    <th className="py-2 pr-4 font-semibold">DHT20 (0x38 / 56)</th>
-                    <th className="py-2 font-semibold">
-                      OLED {oledResolution} ({oledAddress} / {oledAddrDec})
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-slate-800">
-                  <tr>
-                    <td className="py-2 pr-4 font-semibold text-red-700">VCC</td>
-                    <td className="py-2 pr-4">{t('Broche 1 (VDD 3.3V)', 'Pin 1 (VDD 3.3V)')}</td>
-                    <td className="py-2">VCC (3.3V)</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 pr-4 font-semibold text-sky-700">SDA</td>
-                    <td className="py-2 pr-4">{t('Broche 2 (SDA)', 'Pin 2 (SDA)')}</td>
-                    <td className="py-2">SDA</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 pr-4 font-semibold text-slate-700">GND</td>
-                    <td className="py-2 pr-4">{t('Broche 3 (GND)', 'Pin 3 (GND)')}</td>
-                    <td className="py-2">GND</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 pr-4 font-semibold text-amber-700">SCL</td>
-                    <td className="py-2 pr-4">{t('Broche 4 (SCL)', 'Pin 4 (SCL)')}</td>
-                    <td className="py-2">SCL</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 pr-4 font-semibold text-cyan-800">Pin {buttonPin}</td>
-                    <td colSpan={2} className="py-2">
-                      {t(
-                        'Bouton poussoir vers 3.3V (résistance pull-down 10 kΩ vers GND)',
-                        'Push button to 3.3V (10 kΩ pull-down resistor to GND)'
-                      )}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <div className="pt-6 border-t border-slate-200 space-y-3">
-          <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            {t('Charger le programme dans MicroBlocks', 'Load the Program in MicroBlocks')}
-          </h2>
+      {/* Deployment Guide */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+        <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+          {t('Charger le programme dans MicroBlocks', 'Load the Program in MicroBlocks')}
+        </h2>
           <ol className="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm text-slate-600">
             <li>
               <span className="font-semibold text-slate-900 block mb-1">
@@ -329,7 +228,6 @@ export const LibrariesSection: React.FC<LibrariesSectionProps> = ({
               {isEn ? ' libraries.' : '.'}
             </li>
           </ol>
-        </div>
       </section>
     </div>
   );

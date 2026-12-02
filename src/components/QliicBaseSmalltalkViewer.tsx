@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Download } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { buildMicroBlocksUrl } from '../lib/microblocksUrl';
 import { GeneratedQliicUbp, QliicBlockId, QliicModuleKey } from '../types/qliicBase';
 
 interface QliicBaseSmalltalkViewerProps {
@@ -14,6 +15,9 @@ const KEYWORDS = new Set([
   'module',
   'author',
   'version',
+  'depends',
+  'choices',
+  'comment',
   'description',
   'variables',
   'script',
@@ -107,6 +111,10 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<QliicModuleKey>('all');
   const [copied, setCopied] = useState(false);
+  const microBlocksUrl = useMemo(
+    () => buildMicroBlocksUrl(ubp.scriptsSource),
+    [ubp.scriptsSource]
+  );
 
   const displayedView = useMemo(() => {
     if (activeTab === 'all') {
@@ -150,12 +158,10 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
     { id: 'all', label: `${t('Complet', 'Full')} (${ubp.totalLines} L)` },
     { id: 'main', label: 'main' },
     { id: 'oled', label: 'OLED Graphics' },
-    { id: 'ble', label: 'BLE Identity' },
   ];
 
   return (
     <section
-      id="code-smalltalk"
       className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col h-full"
     >
       {/* Header */}
@@ -166,13 +172,23 @@ export const QliicBaseSmalltalkViewer: React.FC<QliicBaseSmalltalkViewerProps> =
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {t(
-              'Format GP / Smalltalk MicroBlocks prêt à importer · 3 modules inclus (main, OLED Graphics, BLE Identity)',
-              'Import-ready MicroBlocks GP / Smalltalk format · 3 modules included (main, OLED Graphics, BLE Identity)'
+              'Format GP / Smalltalk MicroBlocks prêt à importer · Librairie officielle OLED Graphics v1.24 incluse (main, OLED Graphics)',
+              'Import-ready MicroBlocks GP / Smalltalk format · Official OLED Graphics v1.24 library included (main, OLED Graphics)'
             )}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            href={microBlocksUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{t('Ouvrir dans MicroBlocks', 'Open in MicroBlocks')}</span>
+          </a>
+
           <button
             type="button"
             onClick={handleCopy}

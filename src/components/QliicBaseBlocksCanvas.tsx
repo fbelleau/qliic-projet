@@ -19,8 +19,7 @@ type BlockTheme =
   | 'variable'
   | 'operator'
   | 'pins'
-  | 'ble'
-  | 'custom';
+  | 'input';
 
 const THEME_STYLES: Record<BlockTheme, { bg: string; border: string; notch: string }> = {
   control: { bg: '#E6A822', border: '#B67F0E', notch: '#E6A822' },
@@ -29,8 +28,7 @@ const THEME_STYLES: Record<BlockTheme, { bg: string; border: string; notch: stri
   variable: { bg: '#E67E22', border: '#BD6010', notch: '#E67E22' },
   operator: { bg: '#59C059', border: '#3D9A3D', notch: '#59C059' },
   pins: { bg: '#1B9AAA', border: '#137582', notch: '#1B9AAA' },
-  ble: { bg: '#2B7A9E', border: '#1F5B78', notch: '#2B7A9E' },
-  custom: { bg: '#3A66B7', border: '#284A8C', notch: '#3A66B7' },
+  input: { bg: '#8E44AD', border: '#6C3483', notch: '#8E44AD' },
 };
 
 function Socket({
@@ -38,7 +36,7 @@ function Socket({
   variant = 'number',
 }: {
   children: React.ReactNode;
-  variant?: 'number' | 'string' | 'dropdown';
+  variant?: 'number' | 'string' | 'dropdown' | 'bool';
 }) {
   if (variant === 'dropdown') {
     return (
@@ -47,6 +45,21 @@ function Socket({
         <span aria-hidden="true" className="text-[9px] opacity-80">
           ▾
         </span>
+      </span>
+    );
+  }
+  if (variant === 'bool') {
+    const isTrue = children === true || children === 'true' || children === 'vrai';
+    return (
+      <span
+        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full border ${
+          isTrue
+            ? 'bg-emerald-500 border-emerald-700 text-white'
+            : 'bg-rose-500 border-rose-700 text-white'
+        }`}
+      >
+        <span>{isTrue ? '✓' : '✕'}</span>
+        <span>{String(children)}</span>
       </span>
     );
   }
@@ -152,6 +165,49 @@ function CommandBlock({
   );
 }
 
+function CommentBlock({
+  blockId,
+  activeBlockId,
+  selectedBlockId,
+  onSelect,
+  text,
+}: {
+  blockId: QliicBlockId;
+  activeBlockId?: QliicBlockId | null;
+  selectedBlockId?: QliicBlockId;
+  onSelect?: (id: QliicBlockId) => void;
+  text: string;
+}) {
+  const isActive = activeBlockId === blockId;
+  const isSelected = selectedBlockId === blockId;
+  return (
+    <div className="relative flex flex-col items-start">
+      <button
+        type="button"
+        onClick={() => onSelect?.(blockId)}
+        className={`mb-block relative z-10 inline-flex items-start gap-2 px-3.5 py-2 text-left text-[12px] leading-snug bg-[#FEF08A] border border-[#CA8A04] text-[#422006] rounded-md transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 ${
+          isActive
+            ? 'ring-[3px] ring-amber-400 translate-x-0.5'
+            : isSelected
+            ? 'ring-2 ring-slate-900 ring-offset-1 translate-x-0.5'
+            : 'hover:brightness-[0.98]'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute -top-[1px] left-5 w-6 h-[4px] bg-black/15 rounded-b-sm"
+        />
+        <span className="font-mono font-bold text-[#A16207] shrink-0 pt-0.5">//</span>
+        <span className="whitespace-pre-line font-medium">{text}</span>
+        <span
+          aria-hidden="true"
+          className="absolute -bottom-[5px] left-5 w-6 h-[5px] rounded-b-sm bg-[#FEF08A] border-x border-b border-[#CA8A04] z-20"
+        />
+      </button>
+    </div>
+  );
+}
+
 export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
   config,
   activeBlockId = null,
@@ -162,16 +218,19 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
 }) => {
   const { t } = useLanguage();
   const [canvasTab, setCanvasTab] = useState<'both' | 'task1' | 'task2' | 'libraries'>('both');
-  const oledAddrDec = config.oledAddress === '0x3D' ? 61 : 60;
+  const oledAddrHex = config.oledAddress === '0x3D' ? '3D' : '3C';
   const bootMs = config.startupWaitSeconds * 1000;
   const selectedMapping = blockMappings[selectedBlockId];
+
+  const commentText =
+    'Projet QliiC : qliic-base V1\n\nAllumer un LED quand le bouton est pressé et contrôler\nsa vitesse de clignotement avec le potentiomètre.\nAfficher les valeurs des cateurs sur l’écran OLED.';
 
   const renderTask1 = () => (
     <div className="inline-flex flex-col items-start space-y-[3px]">
       <div className="text-[11px] font-mono font-semibold text-slate-500 mb-1.5">
         {t(
-          `Tâche 1 · Écran QliiC + ID BLE (${config.startupWaitSeconds} s), puis B${config.buttonPin} (pull-up) & P${config.potPin}`,
-          `Task 1 · QliiC + BLE ID splash (${config.startupWaitSeconds} s), then B${config.buttonPin} (pull-up) & P${config.potPin}`
+          `Tâche 1 · OLED Graphics : QliiC + BLE id (${config.startupWaitSeconds} s), puis B${config.buttonPin} & P${config.potPin}`,
+          `Task 1 · OLED Graphics: QliiC + BLE id (${config.startupWaitSeconds} s), then B${config.buttonPin} & P${config.potPin}`
         )}
       </div>
 
@@ -186,6 +245,27 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         <span>{t('au démarrage', 'when started')}</span>
       </CommandBlock>
 
+      <CommentBlock
+        blockId="program_comment"
+        activeBlockId={activeBlockId}
+        selectedBlockId={selectedBlockId}
+        onSelect={onSelectBlock}
+        text={commentText}
+      />
+
+      <CommandBlock
+        theme="variable"
+        blockId="boot_pret_false"
+        activeBlockId={activeBlockId}
+        selectedBlockId={selectedBlockId}
+        onSelect={onSelectBlock}
+      >
+        <span>{t('mettre', 'set')}</span>
+        <Socket variant="dropdown">pret</Socket>
+        <span>{t('à', 'to')}</span>
+        <Socket variant="bool">{t('faux', 'false')}</Socket>
+      </CommandBlock>
+
       <CommandBlock
         theme="oled"
         blockId="oled_init"
@@ -193,50 +273,57 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>{t('initialiser OLED I2C adr', 'init OLED I2C addr')}</span>
-        <Socket variant="number">{oledAddrDec}</Socket>
-        <span>128 × 64</span>
-      </CommandBlock>
-
-      <CommandBlock
-        theme="variable"
-        blockId="boot_ble_id"
-        activeBlockId={activeBlockId}
-        selectedBlockId={selectedBlockId}
-        onSelect={onSelectBlock}
-      >
-        <span>{t('mettre', 'set')}</span>
-        <Socket variant="dropdown">ble_id</Socket>
-        <span>{t('à', 'to')}</span>
-        <Reporter theme="ble">
-          {t('identifiant Bluetooth (3 lettres)', 'Bluetooth ID (3 letters)')}
-        </Reporter>
+        <span>{t('initialiser i2c', 'initialize i2c')}</span>
+        <Socket variant="dropdown">OLED_0.96in</Socket>
+        <span>{t('adresse(hex)', 'address(hex)')}</span>
+        <Socket variant="string">{oledAddrHex}</Socket>
+        <span>reset pin#</span>
+        <Socket variant="string">-</Socket>
+        <span>{t('retourner', 'flip')}</span>
+        <Socket variant="bool">{t('faux', 'false')}</Socket>
       </CommandBlock>
 
       <CommandBlock
         theme="oled"
-        blockId="boot_oled_show"
+        blockId="boot_write_qliic"
         activeBlockId={activeBlockId}
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>{t('OLED écrire', 'OLED write')}</span>
+        <span>{t('écrire', 'write')}</span>
         <Socket variant="string">QliiC</Socket>
+        <span>{t('à x', 'at x')}</span>
+        <Socket variant="number">0</Socket>
         <span>y</span>
         <Socket variant="number">8</Socket>
-        <span>+</span>
+        <span>{t('inversé', 'inverse')}</span>
+        <Socket variant="bool">{t('faux', 'false')}</Socket>
+      </CommandBlock>
+
+      <CommandBlock
+        theme="oled"
+        blockId="boot_write_ble"
+        activeBlockId={activeBlockId}
+        selectedBlockId={selectedBlockId}
+        onSelect={onSelectBlock}
+      >
+        <span>{t('écrire', 'write')}</span>
         <Reporter theme="data">
           <span>{t('joindre', 'join')}</span>
           <Socket variant="string">BLE: </Socket>
-          <Reporter theme="variable">ble_id</Reporter>
+          <Reporter theme="input">BLE id</Reporter>
         </Reporter>
+        <span>{t('à x', 'at x')}</span>
+        <Socket variant="number">0</Socket>
         <span>y</span>
         <Socket variant="number">32</Socket>
+        <span>{t('inversé', 'inverse')}</span>
+        <Socket variant="bool">{t('faux', 'false')}</Socket>
       </CommandBlock>
 
       <CommandBlock
         theme="control"
-        blockId="boot_wait_30s"
+        blockId="boot_wait_3s"
         activeBlockId={activeBlockId}
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
@@ -244,12 +331,29 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         <span>{t('attendre', 'wait')}</span>
         <Socket variant="number">{bootMs}</Socket>
         <span>{t('millisecondes', 'millisecs')}</span>
-        <span className="text-white/80 text-[11px]">
-          {t(
-            `(${config.startupWaitSeconds} s → pret = vrai)`,
-            `(${config.startupWaitSeconds} s → pret = true)`
-          )}
-        </span>
+      </CommandBlock>
+
+      <CommandBlock
+        theme="oled"
+        blockId="boot_oled_clear"
+        activeBlockId={activeBlockId}
+        selectedBlockId={selectedBlockId}
+        onSelect={onSelectBlock}
+      >
+        <span>{t('effacer', 'clear')}</span>
+      </CommandBlock>
+
+      <CommandBlock
+        theme="variable"
+        blockId="boot_pret_true"
+        activeBlockId={activeBlockId}
+        selectedBlockId={selectedBlockId}
+        onSelect={onSelectBlock}
+      >
+        <span>{t('mettre', 'set')}</span>
+        <Socket variant="dropdown">pret</Socket>
+        <span>{t('à', 'to')}</span>
+        <Socket variant="bool">{t('vrai', 'true')}</Socket>
       </CommandBlock>
 
       {/* Forever Loop */}
@@ -295,25 +399,107 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
           />
 
           <div className="pl-1 py-1.5 flex flex-col items-start space-y-[3px]">
-            <CommandBlock
-              theme="variable"
-              blockId="btn_read_pullup"
-              activeBlockId={activeBlockId}
-              selectedBlockId={selectedBlockId}
-              onSelect={onSelectBlock}
-            >
-              <span>{t('mettre', 'set')}</span>
-              <Socket variant="dropdown">btn</Socket>
-              <span>{t('à', 'to')}</span>
-              <Reporter theme="operator">
-                <span>{t('si non', 'if not')}</span>
-                <Reporter theme="pins" shape="hex">
-                  <span>{t(`broche ${config.buttonPin}`, `pin ${config.buttonPin}`)}</span>
-                  <Socket variant="dropdown">pull-up</Socket>
+            {/* if (not (digitalReadOp 13 'up')) { btn = 1 } else { btn = 0 } */}
+            <div className="relative flex flex-col items-start">
+              <button
+                type="button"
+                onClick={() => onSelectBlock('btn_read_pullup')}
+                style={{
+                  backgroundColor: THEME_STYLES.control.bg,
+                  borderColor: THEME_STYLES.control.border,
+                }}
+                className={`mb-block relative z-10 inline-flex flex-wrap items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white border rounded-t-md rounded-br-md ${
+                  activeBlockId === 'btn_read_pullup'
+                    ? 'ring-[3px] ring-amber-300'
+                    : selectedBlockId === 'btn_read_pullup'
+                    ? 'ring-2 ring-slate-900 ring-offset-1'
+                    : ''
+                }`}
+              >
+                <span>{t('si', 'if')}</span>
+                <Reporter theme="operator" shape="hex">
+                  <span>{t('non', 'not')}</span>
+                  <Reporter theme="pins" shape="hex">
+                    <span>{t('lire broche numérique', 'read digital pin')}</span>
+                    <Socket variant="number">{config.buttonPin}</Socket>
+                    <Socket variant="dropdown">up</Socket>
+                  </Reporter>
                 </Reporter>
-                <span>{t('→ 1 sinon 0', '→ 1 else 0')}</span>
-              </Reporter>
-            </CommandBlock>
+              </button>
+
+              <div className="flex items-stretch">
+                <div
+                  style={{
+                    backgroundColor: THEME_STYLES.control.bg,
+                    borderColor: THEME_STYLES.control.border,
+                  }}
+                  className="w-3.5 border-x -my-[2px] shrink-0"
+                  aria-hidden="true"
+                />
+                <div className="pl-1 py-1.5 flex flex-col items-start">
+                  <CommandBlock
+                    theme="variable"
+                    blockId="btn_read_pullup"
+                    activeBlockId={activeBlockId}
+                    selectedBlockId={selectedBlockId}
+                    onSelect={onSelectBlock}
+                    isLast
+                  >
+                    <span>{t('mettre', 'set')}</span>
+                    <Socket variant="dropdown">btn</Socket>
+                    <span>{t('à', 'to')}</span>
+                    <Socket variant="number">1</Socket>
+                  </CommandBlock>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onSelectBlock('btn_read_pullup')}
+                style={{
+                  backgroundColor: THEME_STYLES.control.bg,
+                  borderColor: THEME_STYLES.control.border,
+                }}
+                className="mb-block relative z-10 inline-flex items-center px-3.5 py-1.5 text-[13px] font-semibold text-white border rounded-r-md"
+              >
+                <span>{t('sinon', 'else')}</span>
+              </button>
+
+              <div className="flex items-stretch">
+                <div
+                  style={{
+                    backgroundColor: THEME_STYLES.control.bg,
+                    borderColor: THEME_STYLES.control.border,
+                  }}
+                  className="w-3.5 border-x -my-[2px] shrink-0"
+                  aria-hidden="true"
+                />
+                <div className="pl-1 py-1.5 flex flex-col items-start">
+                  <CommandBlock
+                    theme="variable"
+                    blockId="btn_read_pullup"
+                    activeBlockId={activeBlockId}
+                    selectedBlockId={selectedBlockId}
+                    onSelect={onSelectBlock}
+                    isLast
+                  >
+                    <span>{t('mettre', 'set')}</span>
+                    <Socket variant="dropdown">btn</Socket>
+                    <span>{t('à', 'to')}</span>
+                    <Socket variant="number">0</Socket>
+                  </CommandBlock>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  backgroundColor: THEME_STYLES.control.bg,
+                  borderColor: THEME_STYLES.control.border,
+                }}
+                className="mb-block h-4 w-40 border rounded-b-md rounded-tr-md"
+                aria-hidden="true"
+              />
+            </div>
 
             <CommandBlock
               theme="variable"
@@ -326,19 +512,9 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               <Socket variant="dropdown">pot</Socket>
               <span>{t('à', 'to')}</span>
               <Reporter theme="pins">
-                <span>{t('lire analogique broche', 'analog pin')}</span>
+                <span>{t('lire broche analogique', 'read analog pin')}</span>
                 <Socket variant="number">{config.potPin}</Socket>
               </Reporter>
-            </CommandBlock>
-
-            <CommandBlock
-              theme="oled"
-              blockId="oled_clear"
-              activeBlockId={activeBlockId}
-              selectedBlockId={selectedBlockId}
-              onSelect={onSelectBlock}
-            >
-              <span>{t('effacer écran OLED', 'clear OLED display')}</span>
             </CommandBlock>
 
             <CommandBlock
@@ -348,14 +524,18 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>{t('OLED écrire', 'OLED write')}</span>
+              <span>{t('écrire', 'write')}</span>
               <Reporter theme="data">
                 <span>{t('joindre', 'join')}</span>
                 <Socket variant="string">B{config.buttonPin}: </Socket>
                 <Reporter theme="variable">btn</Reporter>
               </Reporter>
+              <span>{t('à x', 'at x')}</span>
+              <Socket variant="number">0</Socket>
               <span>y</span>
               <Socket variant="number">8</Socket>
+              <span>{t('inversé', 'inverse')}</span>
+              <Socket variant="bool">{t('faux', 'false')}</Socket>
             </CommandBlock>
 
             <CommandBlock
@@ -365,24 +545,18 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               selectedBlockId={selectedBlockId}
               onSelect={onSelectBlock}
             >
-              <span>{t('OLED écrire', 'OLED write')}</span>
+              <span>{t('écrire', 'write')}</span>
               <Reporter theme="data">
                 <span>{t('joindre', 'join')}</span>
                 <Socket variant="string">P{config.potPin}: </Socket>
                 <Reporter theme="variable">pot</Reporter>
               </Reporter>
+              <span>{t('à x', 'at x')}</span>
+              <Socket variant="number">0</Socket>
               <span>y</span>
               <Socket variant="number">32</Socket>
-            </CommandBlock>
-
-            <CommandBlock
-              theme="oled"
-              blockId="oled_show"
-              activeBlockId={activeBlockId}
-              selectedBlockId={selectedBlockId}
-              onSelect={onSelectBlock}
-            >
-              <span>{t('afficher tampon OLED', 'show OLED buffer')}</span>
+              <span>{t('inversé', 'inverse')}</span>
+              <Socket variant="bool">{t('faux', 'false')}</Socket>
             </CommandBlock>
 
             <CommandBlock
@@ -435,21 +609,79 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
       </CommandBlock>
 
       <CommandBlock
-        theme="control"
-        blockId="led_wait_ready"
+        theme="pins"
+        blockId="led_init_off"
         activeBlockId={activeLedBlockId}
         selectedBlockId={selectedBlockId}
         onSelect={onSelectBlock}
       >
-        <span>{t('répéter jusqu’à', 'repeat until')}</span>
-        <Reporter theme="variable" shape="hex">
-          pret
-        </Reporter>
-        <span className="text-white/80 text-[11px]">
-          {t(`(fin des ${config.startupWaitSeconds} s)`, `(after ${config.startupWaitSeconds} s)`)}
-        </span>
+        <span>{t('mettre broche numérique', 'set digital pin')}</span>
+        <Socket variant="number">{config.ledPin}</Socket>
+        <span>{t('à', 'to')}</span>
+        <Socket variant="bool">{t('faux', 'false')}</Socket>
       </CommandBlock>
 
+      {/* repeatUntil pret { waitMillis 100 } */}
+      <div className="relative flex flex-col items-start pt-[1px]">
+        <button
+          type="button"
+          onClick={() => onSelectBlock('led_wait_ready')}
+          style={{
+            backgroundColor: THEME_STYLES.control.bg,
+            borderColor: THEME_STYLES.control.border,
+          }}
+          className={`mb-block relative z-10 inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white border rounded-t-md rounded-br-md ${
+            activeLedBlockId === 'led_wait_ready'
+              ? 'ring-[3px] ring-amber-300'
+              : selectedBlockId === 'led_wait_ready'
+              ? 'ring-2 ring-slate-900 ring-offset-1'
+              : ''
+          }`}
+        >
+          <span>{t('répéter jusqu’à', 'repeat until')}</span>
+          <Reporter theme="variable" shape="hex">
+            pret
+          </Reporter>
+        </button>
+
+        <div className="flex items-stretch">
+          <div
+            style={{
+              backgroundColor: THEME_STYLES.control.bg,
+              borderColor: THEME_STYLES.control.border,
+            }}
+            className="w-4 border-x -my-[2px] shrink-0"
+            aria-hidden="true"
+          />
+          <div className="pl-1 py-1.5 flex flex-col items-start">
+            <CommandBlock
+              theme="control"
+              blockId="led_wait_ready"
+              activeBlockId={activeLedBlockId}
+              selectedBlockId={selectedBlockId}
+              onSelect={onSelectBlock}
+              isLast
+            >
+              <span>{t('attendre', 'wait')}</span>
+              <Socket variant="number">100</Socket>
+              <span>{t('millisecondes', 'millisecs')}</span>
+            </CommandBlock>
+          </div>
+        </div>
+
+        <div
+          style={{
+            backgroundColor: THEME_STYLES.control.bg,
+            borderColor: THEME_STYLES.control.border,
+          }}
+          className="mb-block h-5 w-44 border rounded-b-md rounded-tr-md flex items-center justify-end pr-2 text-white/90"
+          aria-hidden="true"
+        >
+          <RotateCw className="w-3 h-3" />
+        </div>
+      </div>
+
+      {/* forever */}
       <div className="relative flex flex-col items-start pt-[1px]">
         <button
           type="button"
@@ -480,6 +712,7 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
           />
 
           <div className="pl-1 py-1.5 flex flex-col items-start">
+            {/* if (btn == 1) */}
             <button
               type="button"
               onClick={() => onSelectBlock('led_if_btn')}
@@ -501,7 +734,6 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
                 <span>=</span>
                 <Socket variant="number">1</Socket>
               </Reporter>
-              <span>{t('alors', 'then')}</span>
             </button>
 
             <div className="flex items-stretch">
@@ -524,46 +756,130 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
                   <span>{t('mettre broche numérique', 'set digital pin')}</span>
                   <Socket variant="number">{config.ledPin}</Socket>
                   <span>{t('à', 'to')}</span>
-                  <Socket variant="dropdown">{t('haut (vrai)', 'high (true)')}</Socket>
+                  <Socket variant="bool">{t('vrai', 'true')}</Socket>
                 </CommandBlock>
 
-                <CommandBlock
-                  theme="control"
-                  blockId="led_blink_wait_on"
-                  activeBlockId={activeLedBlockId}
-                  selectedBlockId={selectedBlockId}
-                  onSelect={onSelectBlock}
-                >
-                  <span>{t('si pot > 0 : attendre', 'if pot > 0: wait')}</span>
-                  <Reporter theme="variable">pot</Reporter>
-                  <span>{t('millisecondes', 'millisecs')}</span>
-                </CommandBlock>
+                {/* Nested if (pot > 0) ... else ... */}
+                <div className="relative flex flex-col items-start pt-[1px]">
+                  <button
+                    type="button"
+                    onClick={() => onSelectBlock('led_if_pot')}
+                    style={{
+                      backgroundColor: THEME_STYLES.control.bg,
+                      borderColor: THEME_STYLES.control.border,
+                    }}
+                    className={`mb-block relative z-10 inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white border rounded-t-md rounded-br-md ${
+                      activeLedBlockId === 'led_if_pot'
+                        ? 'ring-[3px] ring-amber-300'
+                        : selectedBlockId === 'led_if_pot'
+                        ? 'ring-2 ring-slate-900 ring-offset-1'
+                        : ''
+                    }`}
+                  >
+                    <span>{t('si', 'if')}</span>
+                    <Reporter theme="operator" shape="hex">
+                      <Reporter theme="variable">pot</Reporter>
+                      <span>&gt;</span>
+                      <Socket variant="number">0</Socket>
+                    </Reporter>
+                  </button>
 
-                <CommandBlock
-                  theme="pins"
-                  blockId="led_blink_off"
-                  activeBlockId={activeLedBlockId}
-                  selectedBlockId={selectedBlockId}
-                  onSelect={onSelectBlock}
-                >
-                  <span>{t('mettre broche numérique', 'set digital pin')}</span>
-                  <Socket variant="number">{config.ledPin}</Socket>
-                  <span>{t('à', 'to')}</span>
-                  <Socket variant="dropdown">{t('bas (faux)', 'low (false)')}</Socket>
-                </CommandBlock>
+                  <div className="flex items-stretch">
+                    <div
+                      style={{
+                        backgroundColor: THEME_STYLES.control.bg,
+                        borderColor: THEME_STYLES.control.border,
+                      }}
+                      className="w-3.5 border-x -my-[2px] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div className="pl-1 py-1.5 flex flex-col items-start space-y-[3px]">
+                      <CommandBlock
+                        theme="control"
+                        blockId="led_blink_wait_on"
+                        activeBlockId={activeLedBlockId}
+                        selectedBlockId={selectedBlockId}
+                        onSelect={onSelectBlock}
+                      >
+                        <span>{t('attendre', 'wait')}</span>
+                        <Reporter theme="variable">pot</Reporter>
+                        <span>{t('millisecondes', 'millisecs')}</span>
+                      </CommandBlock>
 
-                <CommandBlock
-                  theme="control"
-                  blockId="led_blink_wait_off"
-                  activeBlockId={activeLedBlockId}
-                  selectedBlockId={selectedBlockId}
-                  onSelect={onSelectBlock}
-                  isLast
-                >
-                  <span>{t('attendre', 'wait')}</span>
-                  <Reporter theme="variable">pot</Reporter>
-                  <span>{t('millisecondes', 'millisecs')}</span>
-                </CommandBlock>
+                      <CommandBlock
+                        theme="pins"
+                        blockId="led_blink_off"
+                        activeBlockId={activeLedBlockId}
+                        selectedBlockId={selectedBlockId}
+                        onSelect={onSelectBlock}
+                      >
+                        <span>{t('mettre broche numérique', 'set digital pin')}</span>
+                        <Socket variant="number">{config.ledPin}</Socket>
+                        <span>{t('à', 'to')}</span>
+                        <Socket variant="bool">{t('faux', 'false')}</Socket>
+                      </CommandBlock>
+
+                      <CommandBlock
+                        theme="control"
+                        blockId="led_blink_wait_off"
+                        activeBlockId={activeLedBlockId}
+                        selectedBlockId={selectedBlockId}
+                        onSelect={onSelectBlock}
+                        isLast
+                      >
+                        <span>{t('attendre', 'wait')}</span>
+                        <Reporter theme="variable">pot</Reporter>
+                        <span>{t('millisecondes', 'millisecs')}</span>
+                      </CommandBlock>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectBlock('led_if_pot')}
+                    style={{
+                      backgroundColor: THEME_STYLES.control.bg,
+                      borderColor: THEME_STYLES.control.border,
+                    }}
+                    className="mb-block relative z-10 inline-flex items-center px-3.5 py-1.5 text-[13px] font-semibold text-white border rounded-r-md"
+                  >
+                    <span>{t('sinon', 'else')}</span>
+                  </button>
+
+                  <div className="flex items-stretch">
+                    <div
+                      style={{
+                        backgroundColor: THEME_STYLES.control.bg,
+                        borderColor: THEME_STYLES.control.border,
+                      }}
+                      className="w-3.5 border-x -my-[2px] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div className="pl-1 py-1.5 flex flex-col items-start">
+                      <CommandBlock
+                        theme="control"
+                        blockId="led_else_wait_pot"
+                        activeBlockId={activeLedBlockId}
+                        selectedBlockId={selectedBlockId}
+                        onSelect={onSelectBlock}
+                        isLast
+                      >
+                        <span>{t('attendre', 'wait')}</span>
+                        <Socket variant="number">20</Socket>
+                        <span>{t('millisecondes', 'millisecs')}</span>
+                      </CommandBlock>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      backgroundColor: THEME_STYLES.control.bg,
+                      borderColor: THEME_STYLES.control.border,
+                    }}
+                    className="mb-block h-4 w-36 border rounded-b-md rounded-tr-md"
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
             </div>
 
@@ -591,16 +907,28 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
               <div className="pl-1 py-1.5 flex flex-col items-start space-y-[3px]">
                 <CommandBlock
                   theme="pins"
-                  blockId="led_if_btn"
+                  blockId="led_else_off"
+                  activeBlockId={activeLedBlockId}
+                  selectedBlockId={selectedBlockId}
+                  onSelect={onSelectBlock}
+                >
+                  <span>{t('mettre broche numérique', 'set digital pin')}</span>
+                  <Socket variant="number">{config.ledPin}</Socket>
+                  <span>{t('à', 'to')}</span>
+                  <Socket variant="bool">{t('faux', 'false')}</Socket>
+                </CommandBlock>
+
+                <CommandBlock
+                  theme="control"
+                  blockId="led_else_wait_btn"
                   activeBlockId={activeLedBlockId}
                   selectedBlockId={selectedBlockId}
                   onSelect={onSelectBlock}
                   isLast
                 >
-                  <span>{t('mettre broche numérique', 'set digital pin')}</span>
-                  <Socket variant="number">{config.ledPin}</Socket>
-                  <span>{t('à', 'to')}</span>
-                  <Socket variant="dropdown">{t('bas (faux)', 'low (false)')}</Socket>
+                  <span>{t('attendre', 'wait')}</span>
+                  <Socket variant="number">20</Socket>
+                  <span>{t('millisecondes', 'millisecs')}</span>
                 </CommandBlock>
               </div>
             </div>
@@ -643,8 +971,8 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {t(
-              `2 tâches parallèles : QliiC + ID BLE (${config.startupWaitSeconds} s) · B${config.buttonPin} (pull-up) · P${config.potPin} · LED Pin ${config.ledPin}`,
-              `2 parallel tasks: QliiC + BLE ID (${config.startupWaitSeconds} s) · B${config.buttonPin} (pull-up) · P${config.potPin} · LED Pin ${config.ledPin}`
+              `qliic-base V1 · 2 tâches parallèles : OLED Graphics (${config.startupWaitSeconds} s) · B${config.buttonPin} · P${config.potPin} · LED Pin ${config.ledPin}`,
+              `qliic-base V1 · 2 parallel tasks: OLED Graphics (${config.startupWaitSeconds} s) · B${config.buttonPin} · P${config.potPin} · LED Pin ${config.ledPin}`
             )}
           </p>
         </div>
@@ -688,15 +1016,15 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#4A6CD4]" aria-hidden="true" />
-          {t('OLED (Sorties)', 'OLED (Output)')}
+          {t('OLED Graphics (Sorties)', 'OLED Graphics (Output)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-xs bg-[#2B7A9E]" aria-hidden="true" />
-          {t('BLE (Identifiant)', 'BLE (Identity)')}
+          <span className="w-2.5 h-2.5 rounded-xs bg-[#8E44AD]" aria-hidden="true" />
+          {t('Entrées · Input (BLE id)', 'Input (BLE id)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#1B9AAA]" aria-hidden="true" />
-          {t('Broches (13 pull-up / 34 / 2)', 'Pins (13 pull-up / 34 / 2)')}
+          {t('Broches (13 up / 34 / 2)', 'Pins (13 up / 34 / 2)')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#D4448C]" aria-hidden="true" />
@@ -715,61 +1043,45 @@ export const QliicBaseBlocksCanvas: React.FC<QliicBaseBlocksCanvasProps> = ({
       {/* Workspace */}
       <div className="mb-workspace-grid p-6 overflow-x-auto flex-1">
         {canvasTab === 'both' ? (
-          <div className="space-y-8 min-w-[500px]">
+          <div className="space-y-8 min-w-[540px]">
             {renderTask1()}
             <div className="border-t border-slate-300/70 pt-7">{renderTask2()}</div>
           </div>
         ) : canvasTab === 'task1' ? (
-          <div className="min-w-[500px]">{renderTask1()}</div>
+          <div className="min-w-[540px]">{renderTask1()}</div>
         ) : canvasTab === 'task2' ? (
           <div className="min-w-[460px]">{renderTask2()}</div>
         ) : (
           <div className="space-y-6 min-w-[460px]">
             <div className="inline-flex flex-col items-start space-y-[3px]">
-              <CommandBlock theme="custom" isHat>
-                <span>{t('définir', 'to')}</span>
-                <Reporter theme="ble">
-                  {t('identifiant Bluetooth (3 lettres)', 'Bluetooth ID (3 letters)')}
-                </Reporter>
-              </CommandBlock>
-              <CommandBlock theme="ble">
-                <span>{t('lire primitive VM', 'read VM primitive')}</span>
-                <Socket variant="string">[ble:id]</Socket>
-              </CommandBlock>
-              <CommandBlock theme="data" isLast>
-                <span>
-                  {t(
-                    'retourner les 3 dernières lettres de l’identifiant BLE',
-                    'return the last 3 letters of the BLE ID'
-                  )}
-                </span>
-              </CommandBlock>
-            </div>
-
-            <div className="inline-flex flex-col items-start space-y-[3px]">
-              <CommandBlock theme="custom" isHat>
-                <span>{t('définir', 'to')}</span>
-                <Reporter theme="oled">
-                  <span>{t('initialiser OLED I2C adr', 'init OLED I2C addr')}</span>
-                  <Socket variant="number">{oledAddrDec}</Socket>
-                  <span>128 × 64</span>
-                </Reporter>
+              <div className="text-[11px] font-mono font-semibold text-slate-500 mb-1">
+                {t(
+                  'Librairie officielle MicroBlocks · Graphics and Displays → OLED Graphics (v1.24)',
+                  'Official MicroBlocks Library · Graphics and Displays → OLED Graphics (v1.24)'
+                )}
+              </div>
+              <CommandBlock theme="oled">
+                <span>{t('initialiser i2c', 'initialize i2c')}</span>
+                <Socket variant="dropdown">OLED_0.96in</Socket>
+                <span>{t('adresse(hex)', 'address(hex)')}</span>
+                <Socket variant="string">{oledAddrHex}</Socket>
+                <span>reset pin#</span>
+                <Socket variant="string">-</Socket>
+                <span>{t('retourner', 'flip')}</span>
+                <Socket variant="bool">{t('faux', 'false')}</Socket>
               </CommandBlock>
               <CommandBlock theme="oled">
-                <span>
-                  {t(
-                    'configurer SSD1306 (charge pump, adressage horizontal, contraste)',
-                    'configure SSD1306 (charge pump, horizontal addressing, contrast)'
-                  )}
-                </span>
+                <span>{t('écrire', 'write')}</span>
+                <Socket variant="string">QliiC</Socket>
+                <span>{t('à x', 'at x')}</span>
+                <Socket variant="number">0</Socket>
+                <span>y</span>
+                <Socket variant="number">8</Socket>
+                <span>{t('inversé', 'inverse')}</span>
+                <Socket variant="bool">{t('faux', 'false')}</Socket>
               </CommandBlock>
               <CommandBlock theme="oled" isLast>
-                <span>
-                  {t(
-                    'effacer tampon mémoire & afficher sur bus I2C',
-                    'clear display buffer & flush over I2C bus'
-                  )}
-                </span>
+                <span>{t('effacer', 'clear')}</span>
               </CommandBlock>
             </div>
           </div>

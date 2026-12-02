@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LanguageProvider } from './contexts/LanguageContext';
+import { ProjectCustomizationsProvider } from './contexts/ProjectCustomizationsContext';
 import { PROJECTS } from './data/projects';
 import { ProjectSelectorPage } from './components/ProjectSelectorPage';
 import { DhtOledWorkspace } from './components/DhtOledWorkspace';
@@ -89,7 +90,9 @@ function AppContent() {
 export default function App() {
   return (
     <LanguageProvider>
-      <AppContent />
+      <ProjectCustomizationsProvider>
+        <AppContent />
+      </ProjectCustomizationsProvider>
     </LanguageProvider>
   );
 }
