@@ -84,10 +84,10 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onSelectProject('qliic-base')}
+              onClick={() => onSelectProject('qliic-led')}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              qliic-base
+              qliic-led
             </button>
             <button
               type="button"
@@ -102,10 +102,10 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
             <LanguageToggle />
             <button
               type="button"
-              onClick={() => onSelectProject('qliic-base')}
+              onClick={() => onSelectProject('qliic-led')}
               className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
             >
-              <span>{t('Ouvrir qliic-base', 'Open qliic-base')}</span>
+              <span>{t('Ouvrir qliic-led', 'Open qliic-led')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -191,8 +191,8 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t(
-                'Rechercher (ex. noel, qliic-base, dht-oled, proj-5)…',
-                'Search (e.g. noel, qliic-base, dht-oled, proj-5)…'
+                'Rechercher (ex. noel, qliic-led, dht-oled, proj-5)…',
+                'Search (e.g. noel, qliic-led, dht-oled, proj-5)…'
               )}
               className="w-full pl-9 pr-3 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
@@ -307,8 +307,8 @@ export const ProjectSelectorPage: React.FC<ProjectSelectorPageProps> = ({
           </span>
           <span className="font-mono tabular-nums">
             {t(
-              'proj-1 · noel · qliic-base · dht-oled · proj-5 à proj-12',
-              'proj-1 · noel · qliic-base · dht-oled · proj-5 to proj-12'
+              'proj-1 · noel · qliic-led · dht-oled · proj-5 à proj-12',
+              'proj-1 · noel · qliic-led · dht-oled · proj-5 to proj-12'
             )}
           </span>
         </div>

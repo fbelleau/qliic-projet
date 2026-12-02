@@ -4,7 +4,7 @@ Chaque projet possède son propre fichier JSON chargé automatiquement au démar
 
 - `proj-1.json`
 - `noel.json`
-- `qliic-base.json`
+- `qliic-led.json`
 - `dht-oled.json`
 - `proj-5.json` à `proj-12.json`
 

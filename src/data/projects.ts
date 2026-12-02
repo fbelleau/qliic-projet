@@ -74,24 +74,24 @@ export const PROJECTS: ProjectMeta[] = [
       'ESP32 mounted on a breadboard powered by a 9V battery, wired with Dupont jumpers to a 7-LED RGB ring, I2C OLED showing b: 0 and p: 1, potentiometer, push button, and piezo buzzer',
   },
   {
-    id: 'qliic-base',
+    id: 'qliic-led',
     index: 3,
-    name: 'qliic-base',
-    title: 'QliiC : BLE id (3 s), B13 pull-up, P34 & LED clignotante',
-    titleEn: 'QliiC: BLE id (3 s), Pull-up B13, P34 & Blinking LED',
+    name: 'qliic-led',
+    title: 'Projet QLIIC-LED : Nom sur OLED, capteurs B13/P34 & LED',
+    titleEn: 'Projet QLIIC-LED: Startup Name on OLED, B13/P34 Sensors & LED',
     summary:
-      'Affiche QliiC + BLE id pendant 3 s, puis en continu B13: 0/1 (pull-up interne) et P34: 0–1024 sur OLED Graphics, avec clignotement LED Pin 2 en ms selon P34 quand B13 est pressé.',
+      'Clignote 3× la LED Pin 2, affiche « QliiC » puis « Bonjour » avec son nom en taille 2 sur l’OLED, lit en continu B13 (pull-up) et P34, et contrôle la vitesse de clignotement de la LED avec le potentiomètre.',
     summaryEn:
-      'Shows QliiC + BLE id for 3 s at startup, then continuously displays B13: 0/1 (internal pull-up) and P34: 0–1024 on OLED Graphics, blinking LED Pin 2 in ms per P34 while B13 is pressed.',
+      'Blinks LED Pin 2 three times, displays "QliiC" then "Bonjour" with your name at scale 2 on the OLED, continuously reads B13 (pull-up) and P34, and controls LED blink speed with the potentiometer.',
     status: 'ready',
-    hardware: 'Bouton Pin 13 (pull-up) · Pot. Pin 34 · LED Pin 2 · OLED I2C · BLE',
-    hardwareEn: 'Button Pin 13 (pull-up) · Pot. Pin 34 · LED Pin 2 · I2C OLED · BLE',
-    ubpFileName: 'qliic-base.ubp',
+    hardware: 'LED Pin 2 · OLED I2C · Bouton Pin 13 (pull-up) · Pot. Pin 34',
+    hardwareEn: 'LED Pin 2 · I2C OLED · Button Pin 13 (pull-up) · Pot. Pin 34',
+    ubpFileName: 'qliic-led.ubp',
     wiringImage: qliicBaseWiringImg,
     wiringAlt:
-      'Montage ESP32 qliic-base branché sur breadboard avec pile 9 V, relié par câbles Dupont à un écran OLED I2C, un potentiomètre, un bouton poussoir et une LED bleue',
+      'Montage ESP32 qliic-led branché sur breadboard avec pile 9 V, relié par câbles Dupont à un écran OLED I2C, un potentiomètre, un bouton poussoir et une LED bleue',
     wiringAltEn:
-      'ESP32 qliic-base mounted on a breadboard powered by a 9V battery, wired with Dupont jumpers to an I2C OLED display, potentiometer, push button, and blue LED',
+      'ESP32 qliic-led mounted on a breadboard powered by a 9V battery, wired with Dupont jumpers to an I2C OLED display, potentiometer, push button, and blue LED',
   },
   {
     id: 'dht-oled',

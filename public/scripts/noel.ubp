@@ -1,0 +1,341 @@
+module main
+author MicroBlocks
+version 1 1
+description 'Projet noel : 2 taches paralleles (RGB 7 LED pin 12 couleur aleatoire a chaque iteration, 3 chants RTTTL buzzer pin 4, pot pin 34, bouton pin 13) + OLED I2C 0x3C (b: 0/1 et p: 1/2/3).'
+variables pot choix btn melodie
+
+script 40 40 {
+whenStarted
+comment 'Tache 1 : LED RGB couleur aleatoire a chaque iteration (1000 ms) sur broche 12'
+neoPixelAttach 7 12
+forever {
+  for i 7 {
+    clearNeoPixels
+    setNeoPixelColor i (randomColor)
+    waitMillis 1000
+  }
+}
+}
+
+script 40 310 {
+whenStarted
+comment 'Tache 2 : Pot pin 34 (p: 1/2/3), Bouton pin 13 (b: 0/1), OLED 0x3C et RTTTL buzzer pin 4'
+'attach buzzer to pin' 4
+OLEDInit_I2C 60 128 64
+forever {
+  pot = (analogReadOp 34)
+  if (pot < 341) {
+    choix = 1
+    melodie = 'ViveLeVent:d=4,o=5,b=150:e,e,2e,e,e,2e,e,g,c.,8d,1e,f,f,f.,8f,f,e,e,8e,8e,e,d,d,e,2d,2g'
+  } else {
+    if (pot < 682) {
+      choix = 2
+      melodie = 'DouceNuit:d=4,o=5,b=110:g.,8a,g,2e.,g.,8a,g,2e.,2d6,d6,2b.,2c6,c6,2g.,2a,a,c6.,8b,a,g.,8a,g,2e.'
+    } else {
+      choix = 3
+      melodie = 'MerryXmas:d=4,o=5,b=140:c,f,8f,8g,8f,8e,d,d,d,g,8g,8a,8g,8f,e,c,c,a,8a,8a#,8a,8g,f,d,8c,8c,d,g,e,2f'
+    }
+  }
+  if (digitalReadOp 13) {
+    btn = 1
+  } else {
+    btn = 0
+  }
+  OLEDClear
+  OLEDwrite ('[data:join]' 'b: ' btn) 0 8 false
+  OLEDwrite ('[data:join]' 'p: ' choix) 0 32 false
+  OLEDShowGDBuffer
+  if (btn == 1) {
+    'play ringtone' melodie
+    repeatUntil (not (digitalReadOp 13)) {
+      waitMillis 20
+    }
+  }
+  waitMillis 50
+}
+}
+
+
+module NeoPixel Output
+author MicroBlocks
+version 1 11
+tags led rgb neopixel ws2812
+description 'Controle des anneaux et rubans LED RGB NeoPixel (WS2812B).'
+variables _np_pixels
+
+  spec ' ' 'neoPixelAttach' 'attacher _ NeoPixels sur la broche _' 'num num' 7 12
+  spec ' ' 'clearNeoPixels' 'effacer NeoPixels'
+  spec ' ' 'setNeoPixelColor' 'mettre NeoPixel _ couleur _' 'num color' 1 16711680
+  spec ' ' 'rotateNeoPixelsBy' 'décaler les NeoPixels de _' 'num' 1
+  spec 'r' 'randomColor' 'couleur aléatoire'
+
+to neoPixelAttach count pin {
+  if (or (pin == '') (pin < 0)) { return 0 }
+  _np_pixels = (newList count 0)
+  callCustomCommand '[misc:neoPixelSetPin]' ('[data:makeList]' pin false)
+  callCustomCommand '[misc:neoPixelSend]' ('[data:makeList]' _np_pixels)
+}
+
+to clearNeoPixels {
+  if (not (isType _np_pixels 'list')) { return 0 }
+  atPut 'all' _np_pixels 0
+  callCustomCommand '[misc:neoPixelSend]' ('[data:makeList]' _np_pixels)
+}
+
+to setNeoPixelColor i color {
+  if (not (isType _np_pixels 'list')) { return 0 }
+  if (and (1 <= i) (i <= (size _np_pixels))) {
+    atPut i _np_pixels color
+    callCustomCommand '[misc:neoPixelSend]' ('[data:makeList]' _np_pixels)
+  }
+}
+
+to rotateNeoPixelsBy n {
+  if (not (isType _np_pixels 'list')) { return 0 }
+  local 'length' (size _np_pixels)
+  if (length < 2) { return 0 }
+  local 'shift' (n % length)
+  if (shift < 0) { shift = (shift + length) }
+  local 'copy' (newList length 0)
+  for i length {
+    local 'dest' (((i - 1 + shift) % length) + 1)
+    atPut dest copy (at i _np_pixels)
+  }
+  _np_pixels = copy
+  callCustomCommand '[misc:neoPixelSend]' ('[data:makeList]' _np_pixels)
+}
+
+to randomColor {
+  local 'r' (random 30 255)
+  local 'g' (random 30 255)
+  local 'b' (random 30 255)
+  return (((r << 16) | (g << 8)) | b)
+}
+
+
+module Tone Output
+author MicroBlocks
+version 1 9
+tags tone sound music buzzer
+description 'Pilote un buzzer piezo sur une broche numerique avec frequence et duree.'
+variables _tonePin _toneInitalized
+
+  spec ' ' 'attach buzzer to pin' 'attacher le buzzer sur la broche _' 'num' 4
+  spec ' ' 'play tone' 'jouer frequence _ Hz pendant _ ms' 'num num' 440 250
+  spec ' ' 'stop tone' 'arreter le son'
+
+to 'attach buzzer to pin' pinNumber {
+  _tonePin = pinNumber
+  _toneInitalized = (booleanConstant true)
+}
+
+to 'play tone' freq ms {
+  if (not _toneInitalized) { _tonePin = 4 }
+  if (freq > 0) {
+    callCustomCommand '[io:playTone]' ('[data:makeList]' _tonePin freq)
+  } else {
+    callCustomCommand '[io:playTone]' ('[data:makeList]' _tonePin 0)
+  }
+  waitMillis ms
+  callCustomCommand '[io:playTone]' ('[data:makeList]' _tonePin 0)
+}
+
+to 'stop tone' {
+  callCustomCommand '[io:playTone]' ('[data:makeList]' _tonePin 0)
+}
+
+
+module Ringtone Output
+author MicroBlocks
+version 1 4
+depends Tone
+tags rtttl melody christmas buzzer
+description 'Parse et joue des melodies au format RTTTL (Nokia Ringtone Text Transfer Language).'
+
+  spec ' ' 'play ringtone' 'jouer melodie RTTTL _' 'str' 'ViveLeVent:d=4,o=5,b=150:e,e,2e'
+  spec 'r' '_rtttl_freq' '_rtttl frequence note _ diese _ octave _' 'str bool num' 'c' false 5
+  spec 'r' '_rtttl_parse_num' '_rtttl lire entier _' 'str' '120'
+
+to 'play ringtone' rtttl {
+  local 'sections' ('[data:split]' rtttl ':')
+  if ((size sections) < 3) { return 0 }
+  local 'defaults' ('[data:split]' (at 2 sections) ',')
+  local 'defDur' 4
+  local 'defOct' 5
+  local 'bpm' 120
+  for item defaults {
+    local 'kv' ('[data:split]' item '=')
+    if ((size kv) == 2) {
+      if ((at 1 kv) == 'd') { defDur = ('_rtttl_parse_num' (at 2 kv)) }
+      if ((at 1 kv) == 'o') { defOct = ('_rtttl_parse_num' (at 2 kv)) }
+      if ((at 1 kv) == 'b') { bpm = ('_rtttl_parse_num' (at 2 kv)) }
+    }
+  }
+  local 'wholeMs' ((240000) / bpm)
+  local 'tokens' ('[data:split]' (at 3 sections) ',')
+  for tok tokens {
+    local 'len' (size tok)
+    if (len > 0) {
+      local 'idx' 1
+      local 'dur' 0
+      repeatUntil (or (idx > len) (not (and ((at idx tok) >= '0') ((at idx tok) <= '9')))) {
+        dur = ((dur * 10) + ((unicodeAt idx tok) - 48))
+        idx += 1
+      }
+      if (dur == 0) { dur = defDur }
+      local 'noteCh' (at idx tok)
+      idx += 1
+      local 'sharp' (booleanConstant false)
+      if (and (idx <= len) ((at idx tok) == '#')) {
+        sharp = (booleanConstant true)
+        idx += 1
+      }
+      local 'dotted' (booleanConstant false)
+      if (and (idx <= len) ((at idx tok) == '.')) {
+        dotted = (booleanConstant true)
+        idx += 1
+      }
+      local 'oct' defOct
+      if (and (idx <= len) (and ((at idx tok) >= '0') ((at idx tok) <= '9'))) {
+        oct = ((unicodeAt idx tok) - 48)
+        idx += 1
+      }
+      if (and (idx <= len) ((at idx tok) == '.')) {
+        dotted = (booleanConstant true)
+      }
+      local 'ms' (wholeMs / dur)
+      if dotted { ms = ((ms * 3) / 2) }
+      local 'freq' ('_rtttl_freq' noteCh sharp oct)
+      'play tone' freq ((ms * 9) / 10)
+      waitMillis (ms / 10)
+    }
+  }
+  'stop tone'
+}
+
+to '_rtttl_freq' noteCh sharp oct {
+  if (noteCh == 'p') { return 0 }
+  local 'base' ('[data:makeList]' 262 277 294 311 330 349 370 392 415 440 466 494)
+  local 'idx' 1
+  if (noteCh == 'c') { idx = 1 }
+  if (noteCh == 'd') { idx = 3 }
+  if (noteCh == 'e') { idx = 5 }
+  if (noteCh == 'f') { idx = 6 }
+  if (noteCh == 'g') { idx = 8 }
+  if (noteCh == 'a') { idx = 10 }
+  if (noteCh == 'b') { idx = 12 }
+  if sharp { idx += 1 }
+  local 'hz' (at idx base)
+  if (oct == 5) { hz = (hz * 2) }
+  if (oct == 6) { hz = (hz * 4) }
+  if (oct == 7) { hz = (hz * 8) }
+  return hz
+}
+
+to '_rtttl_parse_num' s {
+  local 'acc' 0
+  for i (size s) {
+    local 'ch' (unicodeAt i s)
+    if (and (ch >= 48) (ch <= 57)) {
+      acc = ((acc * 10) + (ch - 48))
+    }
+  }
+  return acc
+}
+
+
+module 'OLED Graphics' Output
+author 'MicroBlocks'
+version 1 0
+description 'Pilote I2C OLED monochrome SSD1306 (128x64) pour afficher l''etat du bouton et du potentiometre.'
+variables _oled_addr _oled_w _oled_h _oled_pages _oled_buf
+
+  spec ' ' 'OLEDInit_I2C' 'initialiser OLED I2C adr _ largeur _ hauteur _' 'num num num' 60 128 64
+  spec ' ' 'OLEDClear' 'effacer ecran OLED'
+  spec ' ' 'OLEDwrite' 'OLED ecrire _ a x _ y _ inverse _' 'str num num bool' 'b: 0' 0 8 false
+  spec ' ' 'OLEDShowGDBuffer' 'afficher tampon OLED'
+  spec ' ' '_oled_cmd' '_oled envoyer commande _' 'num' 174
+
+to _oled_cmd cmd {
+  '[sensors:i2cWrite]' _oled_addr ('[data:makeList]' 0 cmd)
+}
+
+to OLEDInit_I2C addr width height {
+  _oled_addr = addr
+  _oled_w = width
+  _oled_h = height
+  _oled_pages = (height / 8)
+  _oled_buf = (newByteArray (width * _oled_pages))
+  _oled_cmd 174
+  _oled_cmd 213
+  _oled_cmd 128
+  _oled_cmd 168
+  _oled_cmd (height - 1)
+  _oled_cmd 211
+  _oled_cmd 0
+  _oled_cmd 64
+  _oled_cmd 141
+  _oled_cmd 20
+  _oled_cmd 32
+  _oled_cmd 0
+  _oled_cmd 161
+  _oled_cmd 200
+  _oled_cmd 218
+  _oled_cmd 18
+  _oled_cmd 129
+  _oled_cmd 207
+  _oled_cmd 217
+  _oled_cmd 241
+  _oled_cmd 219
+  _oled_cmd 64
+  _oled_cmd 164
+  _oled_cmd 166
+  _oled_cmd 175
+  OLEDClear
+  OLEDShowGDBuffer
+}
+
+to OLEDClear {
+  atPut 'all' _oled_buf 0
+}
+
+to OLEDwrite texte x y inverse {
+  local 'page' (y / 8)
+  if (or (page < 0) (page >= _oled_pages)) { return }
+  local 'col' x
+  for i (size texte) {
+    local 'ch' (at i texte)
+    local 'glyph' ('[misc:shapeforChar]' ch)
+    for c 5 {
+      if (and (col >= 0) (col < _oled_w)) {
+        local 'bits' ((glyph >> ((c - 1) * 5)) & 31)
+        if inverse { bits = (bits ^ 255) }
+        atPut ((page * _oled_w) + col + 1) _oled_buf bits
+      }
+      col += 1
+    }
+    col += 1
+  }
+}
+
+to OLEDShowGDBuffer {
+  _oled_cmd 33
+  _oled_cmd 0
+  _oled_cmd (_oled_w - 1)
+  _oled_cmd 34
+  _oled_cmd 0
+  _oled_cmd (_oled_pages - 1)
+  local 'chunk' (newByteArray 17)
+  atPut 1 chunk 64
+  local 'idx' 1
+  local 'total' (size _oled_buf)
+  repeatUntil (idx > total) {
+    for k 16 {
+      if ((idx + k - 1) <= total) {
+        atPut (k + 1) chunk (at (idx + k - 1) _oled_buf)
+      }
+    }
+    '[sensors:i2cWrite]' _oled_addr chunk
+    idx += 16
+  }
+}

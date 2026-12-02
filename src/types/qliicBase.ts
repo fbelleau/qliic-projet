@@ -1,24 +1,34 @@
 export type QliicOledAddress = '0x3C' | '0x3D';
 
+export type QliicBootPhase = 'led_blink' | 'splash_qliic' | 'splash_bonjour' | 'running';
+
 export interface QliicBaseConfig {
   buttonPin: number;
   potPin: number;
   ledPin: number;
   oledAddress: QliicOledAddress;
-  startupWaitSeconds: number;
-  bleId: string;
+  userName: string;
+  blinkCount: number;
+  blinkMs: number;
+  splashWaitMs: number;
+  ledStartupWaitMs: number;
 }
 
 export type QliicBlockId =
   | 'when_started'
   | 'program_comment'
-  | 'boot_pret_false'
+  | 'boot_blink_repeat'
+  | 'boot_blink_on'
+  | 'boot_blink_wait_on'
+  | 'boot_blink_off'
+  | 'boot_blink_wait_off'
   | 'oled_init'
   | 'boot_write_qliic'
-  | 'boot_write_ble'
-  | 'boot_wait_3s'
-  | 'boot_oled_clear'
-  | 'boot_pret_true'
+  | 'boot_wait_qliic'
+  | 'boot_clear_qliic'
+  | 'boot_write_bonjour'
+  | 'boot_wait_bonjour'
+  | 'boot_clear_bonjour'
   | 'forever_loop'
   | 'btn_read_pullup'
   | 'pot_read'
@@ -26,18 +36,14 @@ export type QliicBlockId =
   | 'oled_line2'
   | 'poll_wait'
   | 'led_when_started'
-  | 'led_init_off'
-  | 'led_wait_ready'
+  | 'led_wait_3s'
   | 'led_forever'
   | 'led_if_btn'
   | 'led_blink_on'
-  | 'led_if_pot'
   | 'led_blink_wait_on'
   | 'led_blink_off'
   | 'led_blink_wait_off'
-  | 'led_else_wait_pot'
-  | 'led_else_off'
-  | 'led_else_wait_btn';
+  | 'led_else_off';
 
 export type QliicModuleKey = 'all' | 'main' | 'oled';
 

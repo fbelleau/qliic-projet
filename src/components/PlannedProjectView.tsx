@@ -66,10 +66,10 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onSelectProject('qliic-base')}
+              onClick={() => onSelectProject('qliic-led')}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
-              qliic-base
+              qliic-led
             </button>
             <button
               type="button"
@@ -183,10 +183,10 @@ export const PlannedProjectView: React.FC<PlannedProjectViewProps> = ({
 
             <button
               type="button"
-              onClick={() => onSelectProject('qliic-base')}
+              onClick={() => onSelectProject('qliic-led')}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
             >
-              <span>{t('Ouvrir qliic-base', 'Open qliic-base')}</span>
+              <span>{t('Ouvrir qliic-led', 'Open qliic-led')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
 

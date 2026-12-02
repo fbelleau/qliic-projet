@@ -84,6 +84,9 @@ function loadInitialCustomizations(): CustomizationsMap {
         const sanitized = sanitizeProjectCustomization(val);
         if (sanitized) cleaned[key] = sanitized;
       });
+      if (cleaned['qliic-base'] && !cleaned['qliic-led']) {
+        cleaned['qliic-led'] = cleaned['qliic-base'];
+      }
       return cleaned;
     }
   } catch {
@@ -96,7 +99,11 @@ function loadInitialStepsMap(): StepsMap {
   const result: StepsMap = {};
   for (const proj of PROJECTS) {
     try {
-      const raw = window.localStorage.getItem(stepsStorageKeyFor(proj.id));
+      const raw =
+        window.localStorage.getItem(stepsStorageKeyFor(proj.id)) ??
+        (proj.id === 'qliic-led'
+          ? window.localStorage.getItem(stepsStorageKeyFor('qliic-base'))
+          : null);
       if (!raw) continue;
       const sanitized = sanitizeMontageSteps(JSON.parse(raw));
       if (sanitized) result[proj.id] = sanitized;
@@ -111,7 +118,11 @@ function loadInitialWiringTablesMap(): WiringTableMap {
   const result: WiringTableMap = {};
   for (const proj of PROJECTS) {
     try {
-      const raw = window.localStorage.getItem(wiringStorageKeyFor(proj.id));
+      const raw =
+        window.localStorage.getItem(wiringStorageKeyFor(proj.id)) ??
+        (proj.id === 'qliic-led'
+          ? window.localStorage.getItem(wiringStorageKeyFor('qliic-base'))
+          : null);
       if (!raw) continue;
       const sanitized = sanitizeWiringTable(JSON.parse(raw));
       if (sanitized) result[proj.id] = sanitized;
@@ -367,11 +378,11 @@ export const ProjectCustomizationsProvider: React.FC<{ children: React.ReactNode
         steps: getSteps(projectId),
       };
 
+      const fileName = downloadProjectDataBundle(bundle);
       const workspaceRes = await saveProjectBundleToWorkspace(bundle);
       if (workspaceRes.savedToWorkspace) {
         setGithubBundles((prev) => ({ ...prev, [projectId]: bundle }));
       }
-      const fileName = downloadProjectDataBundle(bundle);
       return {
         fileName,
         savedToWorkspace: workspaceRes.savedToWorkspace,

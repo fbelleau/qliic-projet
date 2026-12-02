@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, ExternalLink, Pencil } from 'lucide-react';
+import { Cpu, Download, ExternalLink, Pencil } from 'lucide-react';
 import { DEFAULT_CONFIG, generateUbpProgram } from '../lib/ubpGenerator';
 import { buildMicroBlocksUrl } from '../lib/microblocksUrl';
+import { saveAndDownloadUbpScript } from '../lib/projectBundle';
 import {
   BlockId,
   LogRecord,
@@ -20,6 +21,7 @@ import { ProjectCustomMediaSection } from './ProjectCustomMediaSection';
 import { ProjectEditModal } from './ProjectEditModal';
 import { ProjectJsonControls } from './ProjectJsonControls';
 import { SafeHtmlContent } from './SafeHtmlContent';
+import { SimulatorPageLayout } from './SimulatorPageLayout';
 import { LanguageToggle } from './LanguageToggle';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useProjectCustomizations } from '../contexts/ProjectCustomizationsContext';
@@ -81,6 +83,7 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
   const { getCustomization } = useProjectCustomizations();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isUbpCodeOpen, setIsUbpCodeOpen] = useState(false);
+  const [isSimulatorPageOpen, setIsSimulatorPageOpen] = useState(false);
   const [config, setConfig] = useState<ProgramConfig>(DEFAULT_CONFIG);
   const [selectedBlockId, setSelectedBlockId] = useState<BlockId>('check_button');
   const custom = getCustomization('dht-oled');
@@ -514,19 +517,69 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
   };
 
   const handleDownloadUbp = () => {
-    const blob = new Blob([ubp.fullSource], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = ubp.fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    saveAndDownloadUbpScript('dht-oled', ubp.fileName, ubp.fullSource);
   };
 
   const updatePhosphor = (oledPhosphor: OledPhosphor) =>
     setConfig((prev) => ({ ...prev, oledPhosphor }));
+
+  if (isSimulatorPageOpen) {
+    return (
+      <SimulatorPageLayout
+        projectName="dht-oled"
+        title={t('Simulateur matériel — dht-oled', 'Hardware Simulator — dht-oled')}
+        subtitle={t(
+          `Testez le capteur DHT20, l’écran OLED I2C, le graphique sur appui Pin ${config.buttonPin}, le journal horodaté et le transfert Bluetooth.`,
+          `Test the DHT20 sensor, I2C OLED display, Pin ${config.buttonPin} live graph, timestamped logger, and Bluetooth transfer.`
+        )}
+        onBackToProject={() => setIsSimulatorPageOpen(false)}
+      >
+        <OledSimulator
+          config={config}
+          temperatureC={temperatureC}
+          humidityPct={humidityPct}
+          displayedTempC={displayedTempC}
+          displayedHumPct={displayedHumPct}
+          tempHistory={tempHistory}
+          isGraphDisplayed={isGraphDisplayed}
+          isButtonPressed={isButtonPressed}
+          isButtonLatched={isButtonLatched}
+          readingsCount={readingsCount}
+          isRunning={isRunning}
+          speedMultiplier={speedMultiplier}
+          remainingMs={remainingMs}
+          activeBlockId={activeBlockId}
+          onTemperatureChange={setTemperatureC}
+          onHumidityChange={setHumidityPct}
+          onButtonHoldChange={setIsButtonHeld}
+          onToggleButtonLatch={() => setIsButtonLatched((prev) => !prev)}
+          onClearHistory={() => setTempHistory([temperatureC])}
+          onToggleRun={() => setIsRunning((prev) => !prev)}
+          onStep={handleStep}
+          onForceMeasure={handleForceMeasure}
+          onReset={handleReset}
+          onSpeedChange={setSpeedMultiplier}
+          onPhosphorChange={updatePhosphor}
+        />
+
+        <BluetoothLoggerPanel
+          config={config}
+          records={logRecords}
+          nextLogRemainingMs={nextLogRemainingMs}
+          bleLines={bleLines}
+          isTransferring={isTransferring}
+          transferProgress={transferProgress}
+          onLogNow={() => {
+            appendLogRecord(config.logIntervalMinutes * 60);
+            setNextLogRemainingMs(config.logIntervalMinutes * 60 * 1000);
+          }}
+          onClearRecords={() => setLogRecords([])}
+          onSendBleMessage={handleSendBleMessage}
+          onClearBleLog={() => setBleLines([])}
+        />
+      </SimulatorPageLayout>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
@@ -571,12 +624,13 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
             >
               {t('Blocs visuels', 'Visual Blocks')}
             </a>
-            <a
-              href="#simulateur-oled"
+            <button
+              type="button"
+              onClick={() => setIsSimulatorPageOpen(true)}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
               {t('Simulateur', 'Simulator')}
-            </a>
+            </button>
             <a
               href="#journal-bluetooth"
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
@@ -660,6 +714,14 @@ export const DhtOledWorkspace: React.FC<DhtOledWorkspaceProps> = ({
 
             <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSimulatorPageOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Cpu className="w-3.5 h-3.5" />
+                  <span>{t('Ouvrir le simulateur', 'Open simulator')}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsEditOpen(true)}

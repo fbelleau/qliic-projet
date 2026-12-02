@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, ExternalLink, Pencil } from 'lucide-react';
+import { Cpu, Download, ExternalLink, Pencil } from 'lucide-react';
 import { DEFAULT_NOEL_CONFIG, generateNoelUbpProgram } from '../lib/noelUbpGenerator';
 import { buildMicroBlocksUrl } from '../lib/microblocksUrl';
+import { saveAndDownloadUbpScript } from '../lib/projectBundle';
 import { getSongForPotValue, NOEL_SONGS, parseRtttl, playBuzzerNote } from '../lib/rtttl';
 import { LedShiftMode, NoelBlockId, NoelConfig, ParsedRtttlNote } from '../types/noel';
 import { NoelBlocksCanvas } from './NoelBlocksCanvas';
@@ -14,6 +15,7 @@ import { ProjectCustomMediaSection } from './ProjectCustomMediaSection';
 import { ProjectEditModal } from './ProjectEditModal';
 import { ProjectJsonControls } from './ProjectJsonControls';
 import { SafeHtmlContent } from './SafeHtmlContent';
+import { SimulatorPageLayout } from './SimulatorPageLayout';
 import { LanguageToggle } from './LanguageToggle';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useProjectCustomizations } from '../contexts/ProjectCustomizationsContext';
@@ -81,6 +83,7 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
   const { getCustomization } = useProjectCustomizations();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isUbpCodeOpen, setIsUbpCodeOpen] = useState(false);
+  const [isSimulatorPageOpen, setIsSimulatorPageOpen] = useState(false);
   const config: NoelConfig = DEFAULT_NOEL_CONFIG;
   const [selectedBlockId, setSelectedBlockId] = useState<NoelBlockId>('led_set_random');
   const custom = getCustomization('noel');
@@ -346,15 +349,7 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
   }, [config.ledCount, config.shiftIntervalMs, handleStopMelody]);
 
   const handleDownloadUbp = () => {
-    const blob = new Blob([ubp.fullSource], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = ubp.fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    saveAndDownloadUbpScript('noel', ubp.fileName, ubp.fullSource);
   };
 
   const activeBlockIds = useMemo(() => {
@@ -363,6 +358,50 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
     if (activeMelodyBlockId) list.push(activeMelodyBlockId);
     return list;
   }, [activeLedBlockId, activeMelodyBlockId]);
+
+  if (isSimulatorPageOpen) {
+    return (
+      <SimulatorPageLayout
+        projectName="noel"
+        title={t('Simulateur matériel — noel', 'Hardware Simulator — noel')}
+        subtitle={t(
+          `Testez l’anneau RGB ${config.ledCount} LED, l’écran OLED I2C, le potentiomètre, le bouton et les 3 chants de Noël RTTTL.`,
+          `Test the ${config.ledCount}-LED RGB ring, I2C OLED display, potentiometer, push button, and 3 RTTTL Christmas carols.`
+        )}
+        onBackToProject={() => setIsSimulatorPageOpen(false)}
+      >
+        <NoelSimulator
+          config={config}
+          leds={leds}
+          shiftCount={shiftCount}
+          shiftRemainingMs={shiftRemainingMs}
+          isLedRunning={isLedRunning}
+          speedMultiplier={speedMultiplier}
+          potValue={potValue}
+          selectedSong={selectedSong}
+          isButtonPressed={isButtonPressed}
+          isPlayingMelody={isPlayingMelody}
+          currentNote={currentNote}
+          noteIndex={noteIndex}
+          totalNotes={totalNotes}
+          isAudioEnabled={isAudioEnabled}
+          onToggleLedRun={() => setIsLedRunning((prev) => !prev)}
+          onShiftNow={() => {
+            performShift();
+            setShiftRemainingMs(config.shiftIntervalMs);
+          }}
+          onRandomizeColor={handleRandomizeColor}
+          onReset={handleReset}
+          onSpeedChange={setSpeedMultiplier}
+          onPotChange={handlePotChange}
+          onButtonDown={handleButtonDown}
+          onButtonUp={handleButtonUp}
+          onStopMelody={handleStopMelody}
+          onToggleAudio={() => setIsAudioEnabled((prev) => !prev)}
+        />
+      </SimulatorPageLayout>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
@@ -407,12 +446,13 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
             >
               {t('Blocs visuels', 'Visual blocks')}
             </a>
-            <a
-              href="#simulateur-noel"
+            <button
+              type="button"
+              onClick={() => setIsSimulatorPageOpen(true)}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
               {t('Simulateur', 'Simulator')}
-            </a>
+            </button>
             <a
               href="#code-smalltalk"
               onClick={() => setIsUbpCodeOpen(true)}
@@ -510,6 +550,14 @@ export const NoelWorkspace: React.FC<NoelWorkspaceProps> = ({ onBackToProjects }
 
             <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSimulatorPageOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Cpu className="w-3.5 h-3.5" />
+                  <span>{t('Ouvrir le simulateur', 'Open simulator')}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsEditOpen(true)}

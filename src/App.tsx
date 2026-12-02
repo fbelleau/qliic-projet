@@ -18,7 +18,8 @@ function parseProjectIdFromHash(hash: string): string | null | undefined {
     // In-page anchor link (e.g. #blocs-visuels) — keep current project active.
     return undefined;
   }
-  const candidate = decodeURIComponent(hash.slice(2)).trim();
+  const rawCandidate = decodeURIComponent(hash.slice(2)).trim();
+  const candidate = rawCandidate === 'qliic-base' ? 'qliic-led' : rawCandidate;
   return VALID_PROJECT_IDS.has(candidate) ? candidate : null;
 }
 
@@ -74,7 +75,7 @@ function AppContent() {
     return <NoelWorkspace onBackToProjects={handleBackToProjects} />;
   }
 
-  if (selectedProject.id === 'qliic-base') {
+  if (selectedProject.id === 'qliic-led') {
     return <QliicBaseWorkspace onBackToProjects={handleBackToProjects} />;
   }
 

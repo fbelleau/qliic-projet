@@ -9,11 +9,12 @@ const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
 const PROJETS_DIR = path.resolve(__dirname, 'public', 'projets');
+const SCRIPTS_DIR = path.resolve(__dirname, 'public', 'scripts');
 
 const ALLOWED_PROJECT_IDS = new Set([
   'proj-1',
   'noel',
-  'qliic-base',
+  'qliic-led',
   'dht-oled',
   'proj-5',
   'proj-6',
@@ -149,6 +150,27 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
 
+  app.get('/projets/:fileName', (req, res, next) => {
+    const fileName = String(req.params.fileName ?? '');
+    if (!fileName.endsWith('.json')) {
+      next();
+      return;
+    }
+    const projectId = fileName.slice(0, -5);
+    if (!ALLOWED_PROJECT_IDS.has(projectId)) {
+      next();
+      return;
+    }
+    const targetPath = path.resolve(PROJETS_DIR, `${projectId}.json`);
+    if (!targetPath.startsWith(PROJETS_DIR + path.sep) || !fs.existsSync(targetPath)) {
+      next();
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('application/json');
+    res.sendFile(targetPath);
+  });
+
   app.post('/api/projets/:projectId', (req, res) => {
     if (process.env.NODE_ENV === 'production') {
       res.status(403).json({ error: 'Workspace export is only enabled in development mode' });
@@ -159,21 +181,6 @@ async function startServer() {
     if (requestedWith !== 'QliiC-Export') {
       res.status(403).json({ error: 'Missing required request header' });
       return;
-    }
-
-    const origin = req.header('Origin');
-    const host = req.header('X-Forwarded-Host') || req.header('Host');
-    if (origin && host) {
-      try {
-        const originHost = new URL(origin).host;
-        if (originHost !== host) {
-          res.status(403).json({ error: 'Origin mismatch' });
-          return;
-        }
-      } catch {
-        res.status(403).json({ error: 'Invalid origin' });
-        return;
-      }
     }
 
     const projectId = String(req.params.projectId ?? '').trim();
@@ -204,6 +211,70 @@ async function startServer() {
       });
     } catch {
       res.status(500).json({ error: 'Failed to write project JSON file' });
+    }
+  });
+
+  app.get('/scripts/:fileName', (req, res, next) => {
+    const fileName = String(req.params.fileName ?? '');
+    if (!fileName.endsWith('.ubp')) {
+      next();
+      return;
+    }
+    const projectId = fileName.slice(0, -4);
+    if (!ALLOWED_PROJECT_IDS.has(projectId)) {
+      next();
+      return;
+    }
+    const targetPath = path.resolve(SCRIPTS_DIR, `${projectId}.ubp`);
+    if (!targetPath.startsWith(SCRIPTS_DIR + path.sep) || !fs.existsSync(targetPath)) {
+      next();
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('text/plain; charset=utf-8');
+    res.sendFile(targetPath);
+  });
+
+  app.post('/api/scripts/:projectId', (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+      res.status(403).json({ error: 'Workspace script export is only enabled in development mode' });
+      return;
+    }
+
+    const requestedWith = req.header('X-Requested-With');
+    if (requestedWith !== 'QliiC-Export') {
+      res.status(403).json({ error: 'Missing required request header' });
+      return;
+    }
+
+    const projectId = String(req.params.projectId ?? '').trim();
+    if (!ALLOWED_PROJECT_IDS.has(projectId)) {
+      res.status(400).json({ error: 'Unknown projectId' });
+      return;
+    }
+
+    const body = req.body as { source?: unknown } | null;
+    if (!body || typeof body.source !== 'string' || !body.source.trim()) {
+      res.status(400).json({ error: 'Invalid Smalltalk script payload' });
+      return;
+    }
+
+    fs.mkdirSync(SCRIPTS_DIR, { recursive: true });
+    const targetPath = path.resolve(SCRIPTS_DIR, `${projectId}.ubp`);
+    if (!targetPath.startsWith(SCRIPTS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid target path' });
+      return;
+    }
+
+    try {
+      const normalized = `${body.source.trimEnd()}\n`;
+      fs.writeFileSync(targetPath, normalized, 'utf-8');
+      res.json({
+        ok: true,
+        path: `public/scripts/${projectId}.ubp`,
+      });
+    } catch {
+      res.status(500).json({ error: 'Failed to write Smalltalk .ubp script' });
     }
   });
 

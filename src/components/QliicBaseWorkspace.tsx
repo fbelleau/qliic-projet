@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, ExternalLink, Pencil } from 'lucide-react';
+import { Cpu, Download, ExternalLink, Pencil } from 'lucide-react';
 import { DEFAULT_QLIIC_CONFIG, generateQliicBaseUbp } from '../lib/qliicBaseUbpGenerator';
 import { buildMicroBlocksUrl } from '../lib/microblocksUrl';
-import { QliicBaseConfig, QliicBlockId } from '../types/qliicBase';
+import { saveAndDownloadUbpScript } from '../lib/projectBundle';
+import { QliicBaseConfig, QliicBlockId, QliicBootPhase } from '../types/qliicBase';
 import { QliicBaseBlocksCanvas } from './QliicBaseBlocksCanvas';
 import { QliicBaseSimulator } from './QliicBaseSimulator';
 import { QliicBaseSmalltalkViewer } from './QliicBaseSmalltalkViewer';
@@ -13,6 +14,7 @@ import { ProjectCustomMediaSection } from './ProjectCustomMediaSection';
 import { ProjectEditModal } from './ProjectEditModal';
 import { ProjectJsonControls } from './ProjectJsonControls';
 import { SafeHtmlContent } from './SafeHtmlContent';
+import { SimulatorPageLayout } from './SimulatorPageLayout';
 import { LanguageToggle } from './LanguageToggle';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useProjectCustomizations } from '../contexts/ProjectCustomizationsContext';
@@ -27,22 +29,43 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
   const { getCustomization } = useProjectCustomizations();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isUbpCodeOpen, setIsUbpCodeOpen] = useState(false);
-  const config: QliicBaseConfig = DEFAULT_QLIIC_CONFIG;
-  const [selectedBlockId, setSelectedBlockId] = useState<QliicBlockId>('boot_write_ble');
-  const custom = getCustomization('qliic-base');
+  const [isSimulatorPageOpen, setIsSimulatorPageOpen] = useState(false);
+  const [userName, setUserName] = useState<string>(DEFAULT_QLIIC_CONFIG.userName);
+
+  const config = useMemo<QliicBaseConfig>(
+    () => ({
+      ...DEFAULT_QLIIC_CONFIG,
+      userName,
+    }),
+    [userName]
+  );
+
+  const blinkPhaseDurationMs = config.blinkCount * config.blinkMs * 2;
+  const splash1EndMs = blinkPhaseDurationMs + config.splashWaitMs;
+  const bootTotalMs = splash1EndMs + config.splashWaitMs;
+
+  const [selectedBlockId, setSelectedBlockId] = useState<QliicBlockId>('boot_write_bonjour');
+  const custom = getCustomization('qliic-led');
   const defaultTitle = t(
-    `qliic-base : QliiC + ID Bluetooth (${config.startupWaitSeconds} s), B${config.buttonPin} pull-up, P${config.potPin} et clignotement LED`,
-    `qliic-base: QliiC + Bluetooth ID (${config.startupWaitSeconds} s), B${config.buttonPin} pull-up, P${config.potPin} & LED Blink`
+    `qliic-led : LED ×${config.blinkCount}, Bonjour, B${config.buttonPin}, P${config.potPin} et clignotement`,
+    `qliic-led: LED ×${config.blinkCount}, Bonjour, B${config.buttonPin}, P${config.potPin} & Blinking LED`
   );
   const defaultDescription = isEn
-    ? `On startup, displays QliiC and the Bluetooth ID for ${config.startupWaitSeconds} seconds. Continuously displays B${config.buttonPin}: 0 or 1 (pin ${config.buttonPin} with internal pull-up, 1 = pressed) on line 1, P${config.potPin}: 0–1024 on line 2, and blinks the LED on pin ${config.ledPin} in milliseconds according to the potentiometer while the button is pressed.`
-    : `Au démarrage, affiche QliiC et l’identifiant Bluetooth pendant ${config.startupWaitSeconds} secondes. En continu, affiche B${config.buttonPin}: 0 ou 1 (broche ${config.buttonPin} avec pull-up interne, 1 = pressé) sur la ligne 1, P${config.potPin}: 0–1024 sur la ligne 2, et fait clignoter la LED broche ${config.ledPin} en millisecondes selon le potentiomètre lorsque le bouton est pressé.`;
+    ? `Startup blinks the LED on pin ${config.ledPin} ${config.blinkCount} times (${config.blinkMs} ms), shows "QliiC" (2 s) then "Bonjour ${config.userName || 'AJOUTE TON NOM'}" (2 s) on the I2C OLED. Continuously displays B${config.buttonPin}: 0/1 (internal pull-up) and P${config.potPin}: 0–1023, and blinks the LED on pin ${config.ledPin} at the potentiometer speed while the button is pressed.`
+    : `Au démarrage, fait clignoter la LED broche ${config.ledPin} ${config.blinkCount} fois (${config.blinkMs} ms), affiche « QliiC » (2 s) puis « Bonjour ${config.userName || 'AJOUTE TON NOM'} » (2 s) sur l’écran OLED I2C. En continu, affiche B${config.buttonPin}: 0/1 (pull-up interne) et P${config.potPin}: 0–1023, et fait clignoter la LED broche ${config.ledPin} à la vitesse du potentiomètre lorsque le bouton est pressé.`;
 
-  // Startup splash state (3 s)
-  const [isBooting, setIsBooting] = useState<boolean>(true);
-  const [bootRemainingMs, setBootRemainingMs] = useState<number>(
-    DEFAULT_QLIIC_CONFIG.startupWaitSeconds * 1000
-  );
+  // Startup timeline (0..7000 ms)
+  const [bootElapsedMs, setBootElapsedMs] = useState<number>(0);
+  const bootPhase: QliicBootPhase =
+    bootElapsedMs < blinkPhaseDurationMs
+      ? 'led_blink'
+      : bootElapsedMs < splash1EndMs
+      ? 'splash_qliic'
+      : bootElapsedMs < bootTotalMs
+      ? 'splash_bonjour'
+      : 'running';
+  const bootRemainingMs = Math.max(0, bootTotalMs - bootElapsedMs);
+  const isBooting = bootPhase !== 'running';
 
   // Inputs
   const [potValue, setPotValue] = useState<number>(250);
@@ -50,10 +73,10 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
   const [isButtonLatched, setIsButtonLatched] = useState<boolean>(false);
   const isButtonPressed = isButtonHeld || isButtonLatched;
 
-  // LED Pin 2 real-time blinking state
-  const [isLedOn, setIsLedOn] = useState<boolean>(false);
-  const [activeBlockId, setActiveBlockId] = useState<QliicBlockId | null>('boot_wait_3s');
-  const [activeLedBlockId, setActiveLedBlockId] = useState<QliicBlockId | null>('led_wait_ready');
+  // LED Pin 2 real-time state
+  const [isLedOn, setIsLedOn] = useState<boolean>(true);
+  const [activeBlockId, setActiveBlockId] = useState<QliicBlockId | null>('boot_blink_on');
+  const [activeLedBlockId, setActiveLedBlockId] = useState<QliicBlockId | null>('led_wait_3s');
 
   const potValueRef = useRef<number>(potValue);
   useEffect(() => {
@@ -67,30 +90,12 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
       headers: [t('Composant', 'Component'), t('Broche', 'Pin'), t('Rôle', 'Role')],
       rows: [
         {
-          id: 'btn',
-          col1: t('Bouton poussoir', 'Push button'),
-          col2: `GPIO ${config.buttonPin}`,
-          col3: t(
-            `Pull-up interne vers GND (actif bas → B${config.buttonPin}: 1)`,
-            `Internal pull-up to GND (active-low → B${config.buttonPin}: 1)`
-          ),
-        },
-        {
-          id: 'pot',
-          col1: t('Potentiomètre', 'Potentiometer'),
-          col2: `GPIO ${config.potPin}`,
-          col3: t(
-            `Entrée analogique P${config.potPin} (0–1024 ms)`,
-            `Analog input P${config.potPin} (0–1024 ms)`
-          ),
-        },
-        {
           id: 'led',
           col1: t('LED (résistance 220 Ω)', 'LED (220 Ω resistor)'),
           col2: `GPIO ${config.ledPin}`,
           col3: t(
-            `Allumée / clignote (ms = P${config.potPin}) si B${config.buttonPin} = 1`,
-            `Lit / blinks (ms = P${config.potPin}) when B${config.buttonPin} = 1`
+            `Clignote ${config.blinkCount}× au démarrage puis selon P${config.potPin} quand B${config.buttonPin} = 1`,
+            `Blinks ${config.blinkCount}× on startup, then at P${config.potPin} ms when B${config.buttonPin} = 1`
           ),
         },
         {
@@ -99,37 +104,70 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
           col2: `I2C (${config.oledAddress})`,
           col3: 'SDA (GPIO 21) · SCL (GPIO 22) · 3.3V · GND',
         },
+        {
+          id: 'btn',
+          col1: t('Bouton poussoir', 'Push button'),
+          col2: `GPIO ${config.buttonPin}`,
+          col3: t(
+            `Pull-up interne vers GND (actif bas → bouton = 1)`,
+            `Internal pull-up to GND (active-low → bouton = 1)`
+          ),
+        },
+        {
+          id: 'pot',
+          col1: t('Potentiomètre', 'Potentiometer'),
+          col2: `GPIO ${config.potPin}`,
+          col3: t(
+            `Entrée analogique potentiometre (0–1023 ms)`,
+            `Analog input potentiometre (0–1023 ms)`
+          ),
+        },
       ],
     }),
-    [config.buttonPin, config.ledPin, config.oledAddress, config.potPin, t]
+    [config.blinkCount, config.buttonPin, config.ledPin, config.oledAddress, config.potPin, t]
   );
 
-  // Boot countdown timer (3 s)
+  // Startup timeline ticker (0..7000 ms)
   useEffect(() => {
     if (!isBooting) return;
-    setActiveBlockId('boot_wait_3s');
-    setActiveLedBlockId('led_wait_ready');
     const tickMs = 100;
     const timer = window.setInterval(() => {
-      setBootRemainingMs((prev) => {
-        const next = prev - tickMs;
-        if (next <= 0) {
-          setIsBooting(false);
-          setActiveBlockId('oled_line2');
-          setActiveLedBlockId('led_if_btn');
-          return 0;
-        }
+      setBootElapsedMs((prev) => {
+        const next = Math.min(bootTotalMs, prev + tickMs);
         return next;
       });
     }, tickMs);
     return () => window.clearInterval(timer);
-  }, [isBooting]);
+  }, [isBooting, bootTotalMs]);
+
+  // Synchronize Task 1 active block and startup LED blink during startup phases
+  useEffect(() => {
+    if (bootPhase === 'led_blink') {
+      const cyclePos = bootElapsedMs % (config.blinkMs * 2);
+      const blinkHigh = cyclePos < config.blinkMs;
+      setIsLedOn(blinkHigh);
+      setActiveBlockId(blinkHigh ? 'boot_blink_wait_on' : 'boot_blink_wait_off');
+      setActiveLedBlockId('led_wait_3s');
+    } else if (bootPhase === 'splash_qliic') {
+      setIsLedOn(false);
+      setActiveBlockId('boot_wait_qliic');
+      setActiveLedBlockId('led_else_off');
+    } else if (bootPhase === 'splash_bonjour') {
+      setIsLedOn(false);
+      setActiveBlockId('boot_wait_bonjour');
+      setActiveLedBlockId('led_else_off');
+    } else {
+      setActiveBlockId('oled_line2');
+    }
+  }, [bootElapsedMs, bootPhase, config.blinkMs]);
 
   // Task 2: Real-time LED Pin 2 blinker in ms according to potValue when button pressed
   useEffect(() => {
-    if (isBooting || !isButtonPressed) {
+    if (isBooting) return;
+
+    if (!isButtonPressed) {
       setIsLedOn(false);
-      setActiveLedBlockId(isBooting ? 'led_wait_ready' : 'led_if_btn');
+      setActiveLedBlockId('led_else_off');
       return;
     }
 
@@ -160,19 +198,20 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
   }, [isBooting, isButtonPressed]);
 
   const handleSkipBoot = useCallback(() => {
-    setBootRemainingMs(0);
-    setIsBooting(false);
+    setBootElapsedMs(bootTotalMs);
+    setIsLedOn(false);
     setActiveBlockId('oled_line2');
     setActiveLedBlockId('led_if_btn');
     setSelectedBlockId('btn_read_pullup');
-  }, []);
+  }, [bootTotalMs]);
 
   const handleRestartBoot = useCallback(() => {
-    setBootRemainingMs(config.startupWaitSeconds * 1000);
-    setIsBooting(true);
-    setIsLedOn(false);
-    setSelectedBlockId('boot_write_ble');
-  }, [config.startupWaitSeconds]);
+    setBootElapsedMs(0);
+    setIsLedOn(true);
+    setActiveBlockId('boot_blink_on');
+    setActiveLedBlockId('led_wait_3s');
+    setSelectedBlockId('boot_blink_repeat');
+  }, []);
 
   const handlePotChange = (val: number) => {
     setPotValue(val);
@@ -202,16 +241,40 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
   };
 
   const handleDownloadUbp = () => {
-    const blob = new Blob([ubp.fullSource], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = ubp.fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    saveAndDownloadUbpScript('qliic-led', ubp.fileName, ubp.fullSource);
   };
+
+  if (isSimulatorPageOpen) {
+    return (
+      <SimulatorPageLayout
+        projectName="qliic-led"
+        title={t('Simulateur matériel — qliic-led', 'Hardware Simulator — qliic-led')}
+        subtitle={t(
+          `Testez le démarrage (LED ×${config.blinkCount}, QliiC, Bonjour), le bouton B${config.buttonPin}, le potentiomètre P${config.potPin} et la LED broche ${config.ledPin} en temps réel.`,
+          `Test startup (LED ×${config.blinkCount}, QliiC, Bonjour), button B${config.buttonPin}, potentiometer P${config.potPin}, and LED pin ${config.ledPin} in real time.`
+        )}
+        onBackToProject={() => setIsSimulatorPageOpen(false)}
+      >
+        <QliicBaseSimulator
+          config={config}
+          bootPhase={bootPhase}
+          bootRemainingMs={bootRemainingMs}
+          bootTotalMs={bootTotalMs}
+          potValue={potValue}
+          isButtonPressed={isButtonPressed}
+          isButtonLatched={isButtonLatched}
+          isLedOn={isLedOn}
+          userName={userName}
+          onUserNameChange={setUserName}
+          onPotChange={handlePotChange}
+          onButtonHoldChange={handleButtonHoldChange}
+          onToggleButtonLatch={handleToggleButtonLatch}
+          onSkipBoot={handleSkipBoot}
+          onRestartBoot={handleRestartBoot}
+        />
+      </SimulatorPageLayout>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
@@ -228,7 +291,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
           </button>
 
           <nav
-            aria-label={t('Navigation projet qliic-base', 'qliic-base project navigation')}
+            aria-label={t('Navigation projet qliic-led', 'qliic-led project navigation')}
             className="hidden xl:flex items-center gap-5 text-sm font-medium text-slate-600"
           >
             <button
@@ -256,12 +319,13 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
             >
               {t('Blocs visuels', 'Visual blocks')}
             </a>
-            <a
-              href="#simulateur-qliic"
+            <button
+              type="button"
+              onClick={() => setIsSimulatorPageOpen(true)}
               className="hover:text-slate-900 underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
             >
               {t('Simulateur', 'Simulator')}
-            </a>
+            </button>
             <a
               href="#code-smalltalk"
               onClick={() => setIsUbpCodeOpen(true)}
@@ -288,7 +352,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
               className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{t('Télécharger qliic-base.ubp', 'Download qliic-base.ubp')}</span>
+              <span>{t('Télécharger qliic-led.ubp', 'Download qliic-led.ubp')}</span>
             </button>
           </div>
         </div>
@@ -308,7 +372,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
                   {t('Projets', 'Projects')}
                 </button>
                 <span aria-hidden="true">/</span>
-                <span className="font-semibold text-slate-900">qliic-base</span>
+                <span className="font-semibold text-slate-900">qliic-led</span>
               </div>
 
               <h1
@@ -326,27 +390,29 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
                 <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
                   {isEn ? (
                     <>
-                      On startup, displays <span className="font-mono text-slate-800">QliiC</span>{' '}
-                      and the 3-letter Bluetooth identifier for {config.startupWaitSeconds} seconds.
-                      Continuously displays{' '}
-                      <span className="font-mono text-slate-800">B{config.buttonPin}: 0</span> or{' '}
-                      <span className="font-mono text-slate-800">1</span> (pin {config.buttonPin}{' '}
-                      with <strong>internal pull-up</strong>, 1 = pressed) on line 1,{' '}
-                      <span className="font-mono text-slate-800">P{config.potPin}: 0–1024</span> on
-                      line 2, and blinks the LED on pin {config.ledPin} in milliseconds according to
-                      the potentiometer while the button is pressed.
+                      <strong>Objectives:</strong> 1) Blinks the LED on pin {config.ledPin}{' '}
+                      {config.blinkCount}× ({config.blinkMs} ms), then displays{' '}
+                      <span className="font-mono text-slate-800">QliiC</span> (2 s) and{' '}
+                      <span className="font-mono text-slate-800">Bonjour {config.userName || 'AJOUTE TON NOM'}</span>{' '}
+                      (2 s) at scale 2. 2) Displays sensor values{' '}
+                      <span className="font-mono text-slate-800">B{config.buttonPin}: 0/1</span>{' '}
+                      (internal pull-up) and{' '}
+                      <span className="font-mono text-slate-800">P{config.potPin}: 0–1023</span> on
+                      the I2C OLED. 3) Blinks the LED on pin {config.ledPin} at the potentiometer
+                      speed while the button is pressed.
                     </>
                   ) : (
                     <>
-                      Au démarrage, affiche <span className="font-mono text-slate-800">QliiC</span>{' '}
-                      et l’identifiant Bluetooth à 3 lettres pendant {config.startupWaitSeconds}{' '}
-                      secondes. En continu, affiche{' '}
-                      <span className="font-mono text-slate-800">B{config.buttonPin}: 0</span> ou{' '}
-                      <span className="font-mono text-slate-800">1</span> (broche {config.buttonPin}{' '}
-                      avec <strong>pull-up interne</strong>, 1 = pressé) sur la ligne 1,{' '}
-                      <span className="font-mono text-slate-800">P{config.potPin}: 0–1024</span> sur
-                      la ligne 2, et fait clignoter la LED broche {config.ledPin} en millisecondes
-                      selon le potentiomètre lorsque le bouton est pressé.
+                      <strong>Objectifs :</strong> 1) Fait clignoter la LED broche {config.ledPin}{' '}
+                      {config.blinkCount}× ({config.blinkMs} ms), puis affiche{' '}
+                      <span className="font-mono text-slate-800">QliiC</span> (2 s) et{' '}
+                      <span className="font-mono text-slate-800">Bonjour {config.userName || 'AJOUTE TON NOM'}</span>{' '}
+                      (2 s) en taille 2. 2) Affiche les valeurs des capteurs{' '}
+                      <span className="font-mono text-slate-800">B{config.buttonPin}: 0/1</span>{' '}
+                      (pull-up interne) et{' '}
+                      <span className="font-mono text-slate-800">P{config.potPin}: 0–1023</span> sur
+                      l’écran OLED I2C. 3) Fait clignoter la LED broche {config.ledPin} selon la
+                      vitesse du potentiomètre quand le bouton est pressé.
                     </>
                   )}
                 </p>
@@ -357,6 +423,14 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setIsSimulatorPageOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Cpu className="w-3.5 h-3.5" />
+                  <span>{t('Ouvrir le simulateur', 'Open simulator')}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setIsEditOpen(true)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
                 >
@@ -364,7 +438,7 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
                   <span>{t('Modifier le projet', 'Edit project')}</span>
                 </button>
               </div>
-              <ProjectJsonControls projectId="qliic-base" />
+              <ProjectJsonControls projectId="qliic-led" />
             </div>
           </div>
         </section>
@@ -372,45 +446,45 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
         {/* Project Image & Editable 3-Column Assembly / Wiring List */}
         <HardwareWiringSection
           id="cablage-qliic"
-          projectId="qliic-base"
+          projectId="qliic-led"
           title={t('Montage & câblage matériel (ESP32)', 'Hardware Assembly & Wiring (ESP32)')}
           subtitle={
             isEn ? (
               <>
-                Configured Dupont pinout for <span className="font-mono">qliic-base</span> (with
-                internal pull-up on B{config.buttonPin}).
+                Configured Dupont pinout for <span className="font-mono">qliic-led</span>{' '}
+                (with internal pull-up on B{config.buttonPin}).
               </>
             ) : (
               <>
                 Brochage Dupont configuré pour le projet{' '}
-                <span className="font-mono">qliic-base</span> (avec pull-up interne sur B
+                <span className="font-mono">qliic-led</span> (avec pull-up interne sur B
                 {config.buttonPin}).
               </>
             )
           }
           imageSrc={custom?.projectImage || qliicWiringImg}
           imageAlt={t(
-            `Montage ESP32 qliic-base sur breadboard alimenté par pile 9 V, relié par câbles Dupont au bouton Pin ${config.buttonPin} (pull-up), au potentiomètre Pin ${config.potPin}, à la LED Pin ${config.ledPin} et à l’écran OLED I2C ${config.oledAddress}`,
-            `ESP32 qliic-base mounted on a breadboard powered by a 9V battery, wired via Dupont cables to button Pin ${config.buttonPin} (pull-up), potentiometer Pin ${config.potPin}, LED Pin ${config.ledPin}, and I2C OLED display ${config.oledAddress}`
+            `Montage ESP32 qliic-led sur breadboard alimenté par pile 9 V, relié par câbles Dupont à la LED Pin ${config.ledPin}, à l’écran OLED I2C ${config.oledAddress}, au bouton Pin ${config.buttonPin} (pull-up) et au potentiomètre Pin ${config.potPin}`,
+            `ESP32 qliic-led mounted on a breadboard powered by a 9V battery, wired via Dupont cables to LED Pin ${config.ledPin}, I2C OLED display ${config.oledAddress}, button Pin ${config.buttonPin} (pull-up), and potentiometer Pin ${config.potPin}`
           )}
           imageCaption={
             isEn ? (
               <>
-                ESP32 <span className="font-mono text-slate-700">qliic-base</span> mounted on a
+                ESP32 <span className="font-mono text-slate-700">qliic-led</span> mounted on a
                 breadboard powered by a{' '}
                 <span className="font-mono text-slate-700">9V battery</span> with Dupont wires:
-                push button to GND with internal pull-up (GPIO {config.buttonPin}), potentiometer
-                (GPIO {config.potPin}), LED with 220 Ω resistor (GPIO {config.ledPin}), and I2C
-                OLED display ({config.oledAddress}, SDA 21 / SCL 22).
+                LED with 220 Ω resistor (GPIO {config.ledPin}), I2C OLED display (
+                {config.oledAddress}, SDA 21 / SCL 22), push button to GND with internal pull-up
+                (GPIO {config.buttonPin}), and potentiometer (GPIO {config.potPin}).
               </>
             ) : (
               <>
-                Montage ESP32 <span className="font-mono text-slate-700">qliic-base</span> branché
+                Montage ESP32 <span className="font-mono text-slate-700">qliic-led</span> branché
                 sur breadboard avec alimentation par{' '}
-                <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont :
-                bouton poussoir vers GND avec pull-up interne (GPIO {config.buttonPin}),
-                potentiomètre (GPIO {config.potPin}), LED avec résistance 220 Ω (GPIO{' '}
-                {config.ledPin}) et écran OLED I2C ({config.oledAddress}, SDA 21 / SCL 22).
+                <span className="font-mono text-slate-700">pile 9 V</span> et câbles Dupont : LED
+                avec résistance 220 Ω (GPIO {config.ledPin}), écran OLED I2C ({config.oledAddress},
+                SDA 21 / SCL 22), bouton poussoir vers GND avec pull-up interne (GPIO{' '}
+                {config.buttonPin}) et potentiomètre (GPIO {config.potPin}).
               </>
             )
           }
@@ -419,13 +493,13 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
 
         {/* Imported MicroBlocks Programming Image */}
         <ProjectCustomMediaSection
-          projectName="qliic-base"
+          projectName="qliic-led"
           microblocksImage={custom?.microblocksImage}
           onEdit={() => setIsEditOpen(true)}
         />
 
         {/* Project Steps (before visual blocks) */}
-        <MontageStepsSection projectId="qliic-base" projectName="qliic-base" />
+        <MontageStepsSection projectId="qliic-led" projectName="qliic-led" />
 
         {/* Two-Zone Workspace: MicroBlocks Blocks + Live Simulator */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
@@ -443,12 +517,15 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
           <div className="xl:col-span-5">
             <QliicBaseSimulator
               config={config}
-              isBooting={isBooting}
+              bootPhase={bootPhase}
               bootRemainingMs={bootRemainingMs}
+              bootTotalMs={bootTotalMs}
               potValue={potValue}
               isButtonPressed={isButtonPressed}
               isButtonLatched={isButtonLatched}
               isLedOn={isLedOn}
+              userName={userName}
+              onUserNameChange={setUserName}
               onPotChange={handlePotChange}
               onButtonHoldChange={handleButtonHoldChange}
               onToggleButtonLatch={handleToggleButtonLatch}
@@ -468,19 +545,18 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
           <QliicBaseSmalltalkViewer
             ubp={ubp}
             selectedBlockId={selectedBlockId}
-            activeBlockId={activeLedBlockId ?? activeBlockId}
+            activeBlockId={bootPhase === 'running' ? activeLedBlockId ?? activeBlockId : activeBlockId}
             onDownload={handleDownloadUbp}
           />
         </CollapsibleUbpSection>
-
       </main>
 
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-[1380px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <span>
             {t(
-              `Projet qliic-base · QliiC + ID BLE (${config.startupWaitSeconds} s) · B${config.buttonPin} pull-up · P${config.potPin} · LED Pin ${config.ledPin}`,
-              `Project qliic-base · QliiC + BLE ID (${config.startupWaitSeconds} s) · B${config.buttonPin} pull-up · P${config.potPin} · LED Pin ${config.ledPin}`
+              `Projet qliic-led · LED ×${config.blinkCount} + QliiC + Bonjour · B${config.buttonPin} pull-up · P${config.potPin} · LED Pin ${config.ledPin}`,
+              `Project qliic-led · LED ×${config.blinkCount} + QliiC + Bonjour · B${config.buttonPin} pull-up · P${config.potPin} · LED Pin ${config.ledPin}`
             )}
           </span>
           <button
@@ -495,8 +571,8 @@ export const QliicBaseWorkspace: React.FC<QliicBaseWorkspaceProps> = ({ onBackTo
 
       <ProjectEditModal
         isOpen={isEditOpen}
-        projectId="qliic-base"
-        projectName="qliic-base"
+        projectId="qliic-led"
+        projectName="qliic-led"
         defaultTitle={defaultTitle}
         defaultDescription={defaultDescription}
         defaultProjectImage={qliicWiringImg}
