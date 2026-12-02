@@ -145,12 +145,12 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
       }
     }
 
-    // Dual-zone SSD1306 glow (top yellow-amber strip + cyan main zone or crisp ice cyan)
+    // Blue monochrome SSD1306 glow
     ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
     ctx.shadowBlur = 4;
 
     // Line 1: b: 0 or b: 1
-    drawOledText(ctx, `b: ${btnDigit}`, 14, 16, 4, btnDigit === 1 ? '#FDE047' : '#38BDF8');
+    drawOledText(ctx, `b: ${btnDigit}`, 14, 16, 4, '#38BDF8');
 
     // Line 2: p: 1, 2 or 3
     drawOledText(ctx, `p: ${potDigit}`, 14, 68, 4, '#38BDF8');
@@ -239,7 +239,7 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                 <span className="text-slate-400">
                   {t(`Ligne 1 (Bouton ${config.buttonPin})`, `Line 1 (Button ${config.buttonPin})`)}
                 </span>
-                <span className={btnDigit === 1 ? 'text-amber-300 font-bold' : 'text-sky-300 font-bold'}>
+                <span className="text-sky-300 font-bold">
                   b: {btnDigit}
                 </span>
               </div>
@@ -253,13 +253,13 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
                 {isEn ? (
                   <>
                     Hold button Pin {config.buttonPin} to see{' '}
-                    <span className="font-mono text-amber-300">b: 1</span>, turn the potentiometer
+                    <span className="font-mono text-sky-300">b: 1</span>, turn the potentiometer
                     to switch <span className="font-mono text-sky-300">p: 1 / 2 / 3</span>.
                   </>
                 ) : (
                   <>
                     Maintenez le bouton Pin {config.buttonPin} pour voir{' '}
-                    <span className="font-mono text-amber-300">b: 1</span>, tournez le potentiomètre
+                    <span className="font-mono text-sky-300">b: 1</span>, tournez le potentiomètre
                     pour basculer <span className="font-mono text-sky-300">p: 1 / 2 / 3</span>.
                   </>
                 )}
@@ -476,183 +476,179 @@ export const NoelSimulator: React.FC<NoelSimulatorProps> = ({
           </div>
         </div>
 
-        {/* TASK 2: Potentiometer (Pin 34) + Song Selection */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-900">
-              {t(
-                `Tâche 2 · Potentiomètre (Pin ${config.potPin}) → p: ${potDigit}`,
-                `Task 2 · Potentiometer (Pin ${config.potPin}) → p: ${potDigit}`
-              )}
-            </span>
-            <span className="text-xs font-mono tabular-nums text-slate-600">
-              ADC {potValue} / 1023 · {voltage} V
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <svg
-              viewBox="0 0 72 72"
-              className="w-14 h-14 shrink-0"
-              role="img"
-              aria-label={t(`Potentiomètre à ${potValue}`, `Potentiometer at ${potValue}`)}
-            >
-              <circle cx="36" cy="36" r="30" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
-              <circle cx="36" cy="36" r="21" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
-              <g transform={`rotate(${knobAngleDeg} 36 36)`}>
-                <line
-                  x1="36"
-                  y1="36"
-                  x2="36"
-                  y2="18"
-                  stroke="#38BDF8"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              </g>
-              <circle cx="36" cy="36" r="4" fill="#64748B" />
-            </svg>
-
-            <div className="flex-1 space-y-1.5">
-              <label htmlFor="pot-slider" className="sr-only">
-                {t(
-                  `Valeur du potentiomètre broche ${config.potPin}`,
-                  `Potentiometer value on pin ${config.potPin}`
-                )}
-              </label>
-              <input
-                id="pot-slider"
-                type="range"
-                min={0}
-                max={1023}
-                step={1}
-                value={potValue}
-                onChange={(e) => onPotChange(Number(e.target.value))}
-                className="w-full accent-blue-700 cursor-pointer"
-              />
-              <div className="grid grid-cols-3 text-[10px] font-mono text-slate-500 tabular-nums">
-                <span>p: 1 (0–340)</span>
-                <span className="text-center">p: 2 (341–681)</span>
-                <span className="text-right">p: 3 (682–1023)</span>
+        {/* Button Pin 13 & Potentiometer Pin 34 on the same row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+          {/* Button Pin 13 & Buzzer Pin 4 */}
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col justify-between gap-3">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold text-slate-900">
+                  {t(
+                    `Bouton (Pin ${config.buttonPin}) & Buzzer (${config.buzzerPin})`,
+                    `Button (Pin ${config.buttonPin}) & Buzzer (${config.buzzerPin})`
+                  )}
+                </div>
+                <span className="text-xs font-mono font-bold text-blue-700 tabular-nums">
+                  b: {btnDigit}
+                </span>
               </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {NOEL_SONGS.map((song) => {
-              const isSelected = selectedSong.id === song.id;
-              const targetPot = Math.round((song.potMin + song.potMax) / 2);
-              return (
-                <button
-                  key={song.id}
-                  type="button"
-                  onClick={() => onPotChange(targetPot)}
-                  className={`text-left px-3 py-2 rounded-lg border transition-colors ${
-                    isSelected
-                      ? 'bg-white border-blue-600 ring-1 ring-blue-600/20'
-                      : 'bg-white/70 border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
-                    <span className={isSelected ? 'font-bold text-blue-700' : 'text-slate-500'}>
-                      p: {song.id}
-                    </span>
-                    <span className="text-slate-400">
-                      {song.potMin}–{song.potMax}
-                    </span>
-                  </div>
-                  <div className="text-xs font-semibold text-slate-900 mt-0.5 truncate">
-                    {getSongTitle(song)}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Button Pin 13 & Buzzer Pin 4 */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-xs font-bold text-slate-900">
-                {t(
-                  `Bouton (Pin ${config.buttonPin} · b: ${btnDigit}) & Buzzer (Pin ${config.buzzerPin})`,
-                  `Button (Pin ${config.buttonPin} · b: ${btnDigit}) & Buzzer (Pin ${config.buzzerPin})`
-                )}
-              </div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                {t('Chant prêt :', 'Selected carol:')}{' '}
+              <div className="text-xs text-slate-500 truncate">
+                {t('Chant :', 'Carol:')}{' '}
                 <span className="font-semibold text-slate-800">{selectedSongTitle}</span>
               </div>
-            </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onPointerDown={onButtonDown}
-                onPointerUp={onButtonUp}
-                onPointerLeave={onButtonUp}
-                onPointerCancel={onButtonUp}
-                onKeyDown={(e) => {
-                  if (e.key === ' ' || e.key === 'Enter') {
-                    e.preventDefault();
-                    onButtonDown();
-                  }
-                }}
-                onKeyUp={(e) => {
-                  if (e.key === ' ' || e.key === 'Enter') {
-                    onButtonUp();
-                  }
-                }}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 select-none ${
-                  isButtonPressed
-                    ? 'bg-emerald-700 text-white scale-[0.98]'
-                    : 'bg-blue-700 text-white hover:bg-blue-800'
-                }`}
-              >
-                <Music className="w-3.5 h-3.5" />
-                <span>
-                  {t(
-                    `Bouton Pin ${config.buttonPin} (b: ${btnDigit})`,
-                    `Button Pin ${config.buttonPin} (b: ${btnDigit})`
-                  )}
-                </span>
-              </button>
-
-              {isPlayingMelody && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 <button
                   type="button"
-                  onClick={onStopMelody}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  onPointerDown={onButtonDown}
+                  onPointerUp={onButtonUp}
+                  onPointerLeave={onButtonUp}
+                  onPointerCancel={onButtonUp}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      onButtonDown();
+                    }
+                  }}
+                  onKeyUp={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      onButtonUp();
+                    }
+                  }}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap select-none ${
+                    isButtonPressed
+                      ? 'bg-emerald-700 text-white scale-[0.98]'
+                      : 'bg-blue-700 text-white hover:bg-blue-800'
+                  }`}
                 >
-                  <Square className="w-3 h-3 fill-current" />
-                  <span>Stop</span>
+                  <Music className="w-3.5 h-3.5" />
+                  <span>
+                    {t(`Bouton Pin ${config.buttonPin}`, `Button Pin ${config.buttonPin}`)}
+                  </span>
                 </button>
-              )}
+
+                {isPlayingMelody && (
+                  <button
+                    type="button"
+                    onClick={onStopMelody}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Square className="w-3 h-3 fill-current" />
+                    <span>Stop</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-lg bg-slate-900 text-slate-100 px-3 py-2 space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                <span className="text-slate-300 truncate">
+                  {isPlayingMelody
+                    ? selectedSongTitle
+                    : t('Buzzer prêt', 'Buzzer ready')}
+                </span>
+                <span className={isPlayingMelody ? 'text-sky-300 font-semibold shrink-0' : 'text-slate-500 shrink-0'}>
+                  {isPlayingMelody && currentNote
+                    ? currentNote.freqHz > 0
+                      ? `${currentNote.label} · ${currentNote.freqHz} Hz`
+                      : t('Pause', 'Rest')
+                    : '0 Hz'}
+                </span>
+              </div>
+
+              <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-sky-400 transition-all duration-100"
+                  style={{ width: `${melodyPct}%` }}
+                />
+              </div>
             </div>
           </div>
 
-          <div className="rounded-lg bg-slate-900 text-slate-100 px-3.5 py-2.5 space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
-              <span className="text-slate-300">
-                {isPlayingMelody
-                  ? t(`Lecture : ${selectedSongTitle}`, `Playing: ${selectedSongTitle}`)
-                  : t('Buzzer prêt (en attente)', 'Buzzer ready (idle)')}
+          {/* TASK 2: Potentiometer (Pin 34) + Song Selection */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-900">
+                {t(`Potentiomètre (Pin ${config.potPin}) → p: ${potDigit}`, `Potentiometer (Pin ${config.potPin}) → p: ${potDigit}`)}
               </span>
-              <span className={isPlayingMelody ? 'text-violet-300 font-semibold' : 'text-slate-500'}>
-                {isPlayingMelody && currentNote
-                  ? currentNote.freqHz > 0
-                    ? `${currentNote.label} · ${currentNote.freqHz} Hz`
-                    : t('Pause', 'Rest')
-                  : '0 Hz'}
+              <span className="text-[11px] font-mono tabular-nums text-slate-600">
+                {potValue} · {voltage} V
               </span>
             </div>
 
-            <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-violet-400 transition-all duration-100"
-                style={{ width: `${melodyPct}%` }}
-              />
+            <div className="flex items-center gap-2.5">
+              <svg
+                viewBox="0 0 72 72"
+                className="w-11 h-11 shrink-0"
+                role="img"
+                aria-label={t(`Potentiomètre à ${potValue}`, `Potentiometer at ${potValue}`)}
+              >
+                <circle cx="36" cy="36" r="30" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
+                <circle cx="36" cy="36" r="21" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
+                <g transform={`rotate(${knobAngleDeg} 36 36)`}>
+                  <line
+                    x1="36"
+                    y1="36"
+                    x2="36"
+                    y2="18"
+                    stroke="#38BDF8"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </g>
+                <circle cx="36" cy="36" r="4" fill="#64748B" />
+              </svg>
+
+              <div className="flex-1 min-w-0 space-y-1">
+                <label htmlFor="pot-slider" className="sr-only">
+                  {t(
+                    `Valeur du potentiomètre broche ${config.potPin}`,
+                    `Potentiometer value on pin ${config.potPin}`
+                  )}
+                </label>
+                <input
+                  id="pot-slider"
+                  type="range"
+                  min={0}
+                  max={1023}
+                  step={1}
+                  value={potValue}
+                  onChange={(e) => onPotChange(Number(e.target.value))}
+                  className="w-full accent-blue-700 cursor-pointer"
+                />
+                <div className="grid grid-cols-3 text-[10px] font-mono text-slate-500 tabular-nums">
+                  <span>p: 1</span>
+                  <span className="text-center">p: 2</span>
+                  <span className="text-right">p: 3</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5">
+              {NOEL_SONGS.map((song) => {
+                const isSelected = selectedSong.id === song.id;
+                const targetPot = Math.round((song.potMin + song.potMax) / 2);
+                return (
+                  <button
+                    key={song.id}
+                    type="button"
+                    onClick={() => onPotChange(targetPot)}
+                    className={`text-left px-2 py-1.5 rounded-lg border transition-colors ${
+                      isSelected
+                        ? 'bg-white border-blue-600 ring-1 ring-blue-600/20'
+                        : 'bg-white/70 border-slate-200 hover:border-slate-300'
+                    }`}
+                    title={getSongTitle(song)}
+                  >
+                    <div className="text-[10px] font-mono tabular-nums font-bold text-blue-700">
+                      p: {song.id}
+                    </div>
+                    <div className="text-[11px] font-semibold text-slate-900 truncate">
+                      {getSongTitle(song)}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

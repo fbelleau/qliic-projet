@@ -360,13 +360,7 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
       for (let x = 0; x < width; x++) {
         const isLit = fb[y * width + x] === 1;
         if (isLit) {
-          if (config.oledPhosphor === 'dual') {
-            ctx.fillStyle = y < 16 ? '#FACC15' : '#38BDF8';
-          } else if (config.oledPhosphor === 'white') {
-            ctx.fillStyle = '#F8FAFC';
-          } else {
-            ctx.fillStyle = '#38BDF8';
-          }
+          ctx.fillStyle = '#38BDF8';
           ctx.fillRect(
             x * pixelPitch + 0.35,
             y * pixelPitch + 0.35,
@@ -426,28 +420,9 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
-          {(
-            [
-              { id: 'dual', label: t('Jaune/Bleu', 'Yellow/Blue') },
-              { id: 'ice', label: t('Bleu', 'Blue') },
-              { id: 'white', label: t('Blanc', 'White') },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onPhosphorChange(item.id)}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                config.oledPhosphor === item.id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <span className="px-2.5 py-1 text-xs font-medium rounded-md bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap shrink-0">
+          {t('OLED Bleu', 'Blue OLED')}
+        </span>
       </div>
 
       {/* OLED PCB Module Frame */}
@@ -506,9 +481,7 @@ export const OledSimulator: React.FC<OledSimulatorProps> = ({
 
           <div className="mt-2 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
             <div
-              className={`h-full transition-[width] duration-100 ${
-                isButtonPressed ? 'bg-amber-400' : 'bg-sky-400'
-              }`}
+              className="h-full transition-[width] duration-100 bg-sky-400"
               style={{ width: `${progressPct}%` }}
             />
           </div>

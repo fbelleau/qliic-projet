@@ -14,7 +14,7 @@ export const DEFAULT_CONFIG: ProgramConfig = {
   showHumidity: true,
   oledResolution: '128x64',
   oledAddress: '0x3C',
-  oledPhosphor: 'dual',
+  oledPhosphor: 'ice',
   headerTitle: 'TEMP DHT20',
 };
 

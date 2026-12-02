@@ -192,21 +192,15 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
       return;
     }
 
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+    ctx.shadowBlur = 4;
+
     if (bootPhase === 'splash_qliic') {
-      ctx.shadowColor = 'rgba(253, 224, 71, 0.55)';
-      ctx.shadowBlur = 4;
-      drawBitmapText(ctx, 'QliiC', 10, 16, 4, '#FDE047');
+      drawBitmapText(ctx, 'QliiC', 10, 16, 4, '#38BDF8');
     } else if (bootPhase === 'splash_bonjour') {
-      ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
-      ctx.shadowBlur = 4;
       drawBitmapText(ctx, greetingText, 8, 16, 3.6, '#38BDF8', w - 16);
     } else {
-      ctx.shadowColor = btnDigit === 1 ? 'rgba(253, 224, 71, 0.55)' : 'rgba(56, 189, 248, 0.55)';
-      ctx.shadowBlur = 4;
-      drawBitmapText(ctx, line1Text, 8, 16, 3.8, btnDigit === 1 ? '#FDE047' : '#38BDF8');
-
-      ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
-      ctx.shadowBlur = 4;
+      drawBitmapText(ctx, line1Text, 8, 16, 3.8, '#38BDF8');
       drawBitmapText(ctx, line2Text, 8, 66, 3.8, '#38BDF8');
     }
 
@@ -307,7 +301,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
                 <button
                   type="button"
                   onClick={onSkipBoot}
-                  className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 font-sans font-semibold shrink-0"
+                  className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 font-sans font-semibold shrink-0"
                 >
                   <FastForward className="w-3.5 h-3.5" />
                   <span>{t('Passer le démarrage', 'Skip startup')}</span>
@@ -315,7 +309,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
               </div>
               <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-amber-400 transition-all duration-100"
+                  className="h-full bg-sky-400 transition-all duration-100"
                   style={{ width: `${bootPct}%` }}
                 />
               </div>
@@ -324,9 +318,7 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
             <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
               <div className="rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 flex items-center justify-between">
                 <span className="text-slate-400">{t('Ligne 1', 'Line 1')}</span>
-                <span className={btnDigit === 1 ? 'text-amber-300 font-bold' : 'text-sky-300 font-bold'}>
-                  {line1Text}
-                </span>
+                <span className="text-sky-300 font-bold">{line1Text}</span>
               </div>
               <div className="rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 flex items-center justify-between">
                 <span className="text-slate-400">{t('Ligne 2', 'Line 2')}</span>
@@ -406,125 +398,128 @@ export const QliicBaseSimulator: React.FC<QliicBaseSimulatorProps> = ({
           </div>
         </div>
 
-        {/* Potentiometer Pin 34 (0..1023 ms) */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-900">
-              {t(
-                `Potentiomètre (Pin ${config.potPin}) → P${config.potPin}: ${potValue}`,
-                `Potentiometer (Pin ${config.potPin}) → P${config.potPin}: ${potValue}`
-              )}
-            </span>
-            <span className="text-xs font-mono tabular-nums text-slate-600">
-              {potValue} ms · {voltage} V
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <svg
-              viewBox="0 0 72 72"
-              className="w-14 h-14 shrink-0"
-              role="img"
-              aria-label={t(`Potentiomètre à ${potValue}`, `Potentiometer at ${potValue}`)}
-            >
-              <circle cx="36" cy="36" r="30" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
-              <circle cx="36" cy="36" r="21" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
-              <g transform={`rotate(${knobAngleDeg} 36 36)`}>
-                <line
-                  x1="36"
-                  y1="36"
-                  x2="36"
-                  y2="18"
-                  stroke="#38BDF8"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              </g>
-              <circle cx="36" cy="36" r="4" fill="#64748B" />
-            </svg>
-
-            <div className="flex-1 space-y-2">
-              <label htmlFor="qliic-pot-slider" className="sr-only">
-                {t(
-                  `Valeur du potentiomètre broche ${config.potPin} (0 à 1023 ms)`,
-                  `Potentiometer value on pin ${config.potPin} (0 to 1023 ms)`
-                )}
-              </label>
-              <input
-                id="qliic-pot-slider"
-                type="range"
-                min={0}
-                max={1023}
-                step={1}
-                value={potValue}
-                onChange={(e) => onPotChange(Number(e.target.value))}
-                className="w-full accent-blue-700 cursor-pointer"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                {[50, 150, 250, 500, 1023].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => onPotChange(preset)}
-                    className={`px-2 py-0.5 text-[10px] font-mono rounded border transition-colors tabular-nums ${
-                      potValue === preset
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
-                    }`}
-                  >
-                    {preset} ms
-                  </button>
-                ))}
+        {/* Button Pin 13 & Potentiometer Pin 34 on the same row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+          {/* Push Button Pin 13 with Internal Pull-up */}
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col justify-between gap-3">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-900">
+                  {t(`Bouton (Pin ${config.buttonPin})`, `Button (Pin ${config.buttonPin})`)}
+                </span>
+                <span
+                  className={`text-xs font-mono tabular-nums font-bold ${
+                    isButtonPressed ? 'text-blue-700' : 'text-slate-600'
+                  }`}
+                >
+                  B{config.buttonPin}: {btnDigit}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5 font-mono tabular-nums">
+                {t('Pull-up :', 'Pull-up:')} {isButtonPressed ? 'LOW (GND)' : 'HIGH (3.3V)'}
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Push Button Pin 13 with Internal Pull-up */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-bold text-slate-900">
-              {t(
-                `Bouton Pin ${config.buttonPin} (pull-up interne)`,
-                `Button Pin ${config.buttonPin} (internal pull-up)`
-              )}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onPointerDown={() => onButtonHoldChange(true)}
+                onPointerUp={() => onButtonHoldChange(false)}
+                onPointerLeave={() => onButtonHoldChange(false)}
+                onPointerCancel={() => onButtonHoldChange(false)}
+                className={`flex-1 px-3 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap select-none ${
+                  isButtonPressed
+                    ? 'bg-emerald-700 text-white scale-[0.98]'
+                    : 'bg-blue-700 text-white hover:bg-blue-800'
+                }`}
+              >
+                {t(`Maintenir B${config.buttonPin}`, `Hold B${config.buttonPin}`)}
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleButtonLatch}
+                className={`inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                  isButtonLatched
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                {isButtonLatched ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                <span>{isButtonLatched ? t('Pressé', 'Latched') : t('Verrouiller', 'Latch')}</span>
+              </button>
             </div>
-            <div className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
-              {t('Broche :', 'Pin:')} {isButtonPressed ? 'LOW (GND)' : 'HIGH (3.3V)'} →{' '}
-              <span className={isButtonPressed ? 'text-emerald-700 font-bold' : 'text-slate-700'}>
-                B{config.buttonPin}: {btnDigit}
+          </div>
+
+          {/* Potentiometer Pin 34 (0..1023 ms) */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-900">
+                {t(`Potentiomètre (Pin ${config.potPin})`, `Potentiometer (Pin ${config.potPin})`)}
+              </span>
+              <span className="text-[11px] font-mono tabular-nums text-slate-600">
+                {potValue} ms · {voltage} V
               </span>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onPointerDown={() => onButtonHoldChange(true)}
-              onPointerUp={() => onButtonHoldChange(false)}
-              onPointerLeave={() => onButtonHoldChange(false)}
-              onPointerCancel={() => onButtonHoldChange(false)}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 select-none ${
-                isButtonPressed
-                  ? 'bg-emerald-700 text-white scale-[0.98]'
-                  : 'bg-blue-700 text-white hover:bg-blue-800'
-              }`}
-            >
-              {t(`Maintenir B${config.buttonPin}`, `Hold B${config.buttonPin}`)}
-            </button>
+            <div className="flex items-center gap-2.5">
+              <svg
+                viewBox="0 0 72 72"
+                className="w-11 h-11 shrink-0"
+                role="img"
+                aria-label={t(`Potentiomètre à ${potValue}`, `Potentiometer at ${potValue}`)}
+              >
+                <circle cx="36" cy="36" r="30" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
+                <circle cx="36" cy="36" r="21" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
+                <g transform={`rotate(${knobAngleDeg} 36 36)`}>
+                  <line
+                    x1="36"
+                    y1="36"
+                    x2="36"
+                    y2="18"
+                    stroke="#38BDF8"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </g>
+                <circle cx="36" cy="36" r="4" fill="#64748B" />
+              </svg>
 
-            <button
-              type="button"
-              onClick={onToggleButtonLatch}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                isButtonLatched
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-              }`}
-            >
-              {isButtonLatched ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-              <span>{isButtonLatched ? t('Pressé', 'Latched') : t('Verrouiller', 'Latch')}</span>
-            </button>
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <label htmlFor="qliic-pot-slider" className="sr-only">
+                  {t(
+                    `Valeur du potentiomètre broche ${config.potPin} (0 à 1023 ms)`,
+                    `Potentiometer value on pin ${config.potPin} (0 to 1023 ms)`
+                  )}
+                </label>
+                <input
+                  id="qliic-pot-slider"
+                  type="range"
+                  min={0}
+                  max={1023}
+                  step={1}
+                  value={potValue}
+                  onChange={(e) => onPotChange(Number(e.target.value))}
+                  className="w-full accent-blue-700 cursor-pointer"
+                />
+                <div className="flex flex-wrap items-center gap-1">
+                  {[50, 250, 500, 1023].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => onPotChange(preset)}
+                      className={`px-1.5 py-0.5 text-[10px] font-mono rounded border transition-colors tabular-nums ${
+                        potValue === preset
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
