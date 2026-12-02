@@ -1,5 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ImagePlus, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  Maximize2,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { Language, useLanguage } from '../contexts/LanguageContext';
 import { processImportedImageFile } from '../contexts/ProjectCustomizationsContext';
 import { BasicHtmlEditor } from './BasicHtmlEditor';
@@ -98,16 +110,47 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
   const [editingAll, setEditingAll] = useState<boolean>(false);
   const [editingStepId, setEditingStepId] = useState<string | null>(null);
   const [uploadingStepId, setUploadingStepId] = useState<string | null>(null);
+  const [fullscreenStepIndex, setFullscreenStepIndex] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setCustomSteps(loadSavedSteps(projectId));
     setEditingAll(false);
     setEditingStepId(null);
+    setFullscreenStepIndex(null);
     setErrorMsg(null);
   }, [projectId]);
 
   const steps = customSteps ?? initialSteps ?? createDefaultSteps(lang);
+
+  useEffect(() => {
+    if (fullscreenStepIndex === null) return;
+    if (fullscreenStepIndex >= steps.length) {
+      setFullscreenStepIndex(steps.length > 0 ? steps.length - 1 : null);
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFullscreenStepIndex(null);
+      } else if (e.key === 'ArrowLeft') {
+        setFullscreenStepIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : prev));
+      } else if (e.key === 'ArrowRight') {
+        setFullscreenStepIndex((prev) =>
+          prev !== null && prev < steps.length - 1 ? prev + 1 : prev
+        );
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [fullscreenStepIndex, steps.length]);
 
   const persistSteps = (next: MontageStep[]) => {
     setCustomSteps(next);
@@ -224,8 +267,8 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {t(
-              'Chaque étape contient un titre, un texte explicatif et une image des blocs MicroBlocks.',
-              'Each step includes a title, explanatory text, and a MicroBlocks blocks image.'
+              'Cliquez sur une étape pour l’afficher en pleine page · Chaque étape contient un titre, un texte et une image des blocs.',
+              'Click any step card to open it full page · Each step includes a title, text, and a blocks image.'
             )}
           </p>
         </div>
@@ -293,10 +336,22 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
           const isUploading = uploadingStepId === step.id;
           const fileInputId = `step-blocks-image-${projectId}-${step.id}`;
 
+          const handleCardClick = (e: React.MouseEvent<HTMLLIElement>) => {
+            if (isStepEditing) return;
+            const target = e.target as HTMLElement | null;
+            if (target?.closest('button, a, input, textarea, label')) return;
+            setFullscreenStepIndex(idx);
+          };
+
           return (
             <li
               key={step.id}
-              className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-4"
+              onClick={handleCardClick}
+              className={`rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-4 transition-all ${
+                isStepEditing
+                  ? ''
+                  : 'cursor-pointer hover:border-blue-400 hover:bg-white hover:shadow-xs'
+              }`}
             >
               <div className="space-y-3.5">
                 {/* Step Card Header */}
@@ -306,6 +361,21 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
                   </span>
 
                   <div className="flex items-center gap-1">
+                    {!isStepEditing && (
+                      <button
+                        type="button"
+                        onClick={() => setFullscreenStepIndex(idx)}
+                        className="p-1 text-slate-400 hover:text-blue-700 hover:bg-blue-50 rounded-md transition-colors"
+                        aria-label={t(
+                          `Afficher l'étape ${stepNumber} en pleine page`,
+                          `View step ${stepNumber} full page`
+                        )}
+                        title={t('Afficher en pleine page', 'View full page')}
+                      >
+                        <Maximize2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
                     {!editingAll && (
                       <button
                         type="button"
@@ -459,6 +529,154 @@ export const MontageStepsSection: React.FC<MontageStepsSectionProps> = ({
           );
         })}
       </ol>
+
+      {/* Full-Page Step View */}
+      {fullscreenStepIndex !== null && steps[fullscreenStepIndex] && (() => {
+        const activeStep = steps[fullscreenStepIndex];
+        const activeNumber = fullscreenStepIndex + 1;
+        const activeNumLabel = String(activeNumber).padStart(2, '0');
+        const hasPrev = fullscreenStepIndex > 0;
+        const hasNext = fullscreenStepIndex < steps.length - 1;
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="fullscreen-step-title"
+            className="fixed inset-0 z-50 bg-[#F8FAFC] text-[#0F172A] flex flex-col"
+          >
+            {/* Full-Page Top Bar */}
+            <header className="bg-white border-b border-slate-200 shrink-0">
+              <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => setFullscreenStepIndex(null)}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200/80 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>{t('Retour à la page du projet', 'Back to project page')}</span>
+                </button>
+
+                <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-slate-500 min-w-0">
+                  <span className="font-semibold text-slate-900 truncate">{projectName}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-blue-700 whitespace-nowrap">
+                    {t('Étape', 'Step')} {activeNumLabel} / {totalFormatted}
+                  </span>
+                </div>
+              </div>
+            </header>
+
+            {/* Full-Page Step Content */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="max-w-5xl mx-auto px-6 py-10 sm:py-12 space-y-8">
+                <div className="space-y-3">
+                  <div className="text-xs font-mono tabular-nums font-semibold uppercase tracking-wide text-blue-700">
+                    {t('Étape', 'Step')} {activeNumLabel} / {totalFormatted}
+                  </div>
+                  <h2
+                    id="fullscreen-step-title"
+                    className="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight"
+                    style={{ textWrap: 'balance' }}
+                  >
+                    {activeStep.title || t(`Étape ${activeNumber}`, `Step ${activeNumber}`)}
+                  </h2>
+                </div>
+
+                {/* Step Text Content */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">
+                    {t('Instructions', 'Instructions')}
+                  </div>
+                  <SafeHtmlContent
+                    html={activeStep.description}
+                    className="text-base sm:text-lg text-slate-700 leading-relaxed"
+                  />
+                </div>
+
+                {/* Step Blocks Image (when imported) */}
+                {activeStep.blocksImage && (
+                  <figure className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-3">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      {t('Blocs MicroBlocks', 'MicroBlocks Blocks')}
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex items-center justify-center">
+                      <img
+                        src={activeStep.blocksImage}
+                        alt={t(
+                          `Blocs MicroBlocks — ${activeStep.title}`,
+                          `MicroBlocks blocks — ${activeStep.title}`
+                        )}
+                        className="w-full max-h-[60vh] object-contain rounded"
+                      />
+                    </div>
+                  </figure>
+                )}
+              </div>
+            </div>
+
+            {/* Full-Page Bottom Navigation */}
+            <footer className="bg-white border-t border-slate-200 shrink-0">
+              <div className="max-w-5xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={!hasPrev}
+                  onClick={() =>
+                    setFullscreenStepIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : prev))
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>{t('Précédent', 'Previous')}</span>
+                </button>
+
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <div className="hidden sm:flex items-center gap-1.5 mr-2">
+                    {steps.map((s, sIdx) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setFullscreenStepIndex(sIdx)}
+                        aria-label={t(`Aller à l'étape ${sIdx + 1}`, `Go to step ${sIdx + 1}`)}
+                        className={`w-7 h-7 rounded-lg text-xs font-mono font-semibold transition-colors ${
+                          sIdx === fullscreenStepIndex
+                            ? 'bg-blue-700 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {sIdx + 1}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setFullscreenStepIndex(null)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200/80 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>{t('Retour au projet', 'Back to project')}</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!hasNext}
+                  onClick={() =>
+                    setFullscreenStepIndex((prev) =>
+                      prev !== null && prev < steps.length - 1 ? prev + 1 : prev
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                >
+                  <span>{t('Suivant', 'Next')}</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </footer>
+          </div>
+        );
+      })()}
     </section>
   );
 };
